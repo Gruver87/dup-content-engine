@@ -1,0 +1,60 @@
+{
+  "schema": "dup.content_script.v1",
+  "title": "Кукла Молчунья",
+  "description": "Маленькая страшная сказка: не зашивай кукле глаза. Локальный demo-прогон content-engine (не кино-ИИ).",
+  "tags": ["horror", "fairy-tale", "cartoon", "shorts", "dup-labs"],
+  "language": "ru",
+  "aspect": "9:16",
+  "visual_style": "cartoon",
+  "scenes": [
+    {
+      "id": "hook",
+      "speaker": "narrator",
+      "emotion": "whisper",
+      "character_style": "cartoon",
+      "text": "Никогда не зашивай кукле глаза. Бабушка говорила: она увидит то, что должна забыть.",
+      "visual_query": "dark kids room faceless rag doll on chair night"
+    },
+    {
+      "id": "setup",
+      "speaker": "narrator",
+      "emotion": "curious",
+      "gender": "child",
+      "character_style": "cartoon",
+      "text": "Но Аня была упрямой. Ей казалось, кукле без глаз одиноко — и она пришила две чёрные пуговицы.",
+      "visual_query": "cartoon girl sewing black buttons on doll lap"
+    },
+    {
+      "id": "rising",
+      "speaker": "narrator",
+      "emotion": "suspense",
+      "character_style": "cartoon",
+      "text": "Ночью лампа мигнула. Аня открыла глаза: кукла сидела на краю кровати. И смотрела на неё.",
+      "visual_query": "doll close-up shiny button eyes blinking bedroom light"
+    },
+    {
+      "id": "climax",
+      "speaker": "narrator",
+      "emotion": "fear",
+      "character_style": "cartoon",
+      "text": "Кукла не двигалась. Но холодные пуговицы коснулись руки. Бабушка не сказала, что кукла умеет ходить — только что умеет видеть.",
+      "visual_query": "open door silhouette figure button eyes dark hallway"
+    },
+    {
+      "id": "twist",
+      "speaker": "narrator",
+      "emotion": "dramatic",
+      "character_style": "cartoon",
+      "text": "Утром кукла была на стуле. А у Ани теперь тоже пуговицы вместо глаз. И она смотрела на нас.",
+      "visual_query": "dark screen girl with button eyes staring horror cartoon"
+    },
+    {
+      "id": "cta",
+      "speaker": "narrator",
+      "emotion": "whisper",
+      "character_style": "cartoon",
+      "text": "Подпишись. Следующая сказка будет страшнее.",
+      "visual_query": "black screen horror fairy tale title whisper"
+    }
+  ]
+}

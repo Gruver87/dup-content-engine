@@ -1,0 +1,63 @@
+{
+  "schema": "dup.content_script.v1",
+  "title": "Лиса и фонарик",
+  "description": "Мини-мультик с персонажами Лиса и Зайка. Локальный Character Kit — не кино-ИИ.",
+  "tags": ["cartoon", "characters", "kids", "shorts", "dup-labs"],
+  "language": "ru",
+  "aspect": "9:16",
+  "visual_style": "cartoon",
+  "scenes": [
+    {
+      "id": "n1",
+      "speaker": "narrator",
+      "emotion": "warm",
+      "character_style": "cartoon",
+      "text": "Вечером в лесу стало темно. Где-то мигал маленький огонёк.",
+      "visual_query": "cartoon forest dusk soft lantern glow"
+    },
+    {
+      "id": "fox1",
+      "speaker": "Лиса",
+      "gender": "female",
+      "emotion": "curious",
+      "character_style": "mascot",
+      "text": "Эй! Это же фонарик! Давай найдём, кто его потерял.",
+      "visual_query": "cartoon fox mascot holding lantern forest night"
+    },
+    {
+      "id": "bunny1",
+      "speaker": "Зайка",
+      "gender": "child",
+      "emotion": "fear",
+      "character_style": "anime",
+      "text": "А вдруг там страшно? Я лучше постою за кустом…",
+      "visual_query": "cartoon bunny anime peeking behind bush night"
+    },
+    {
+      "id": "fox2",
+      "speaker": "Лиса",
+      "gender": "female",
+      "emotion": "soft",
+      "character_style": "mascot",
+      "text": "Не бойся. Вместе светлее. Держись за мой хвост!",
+      "visual_query": "cartoon fox comforting bunny lantern path"
+    },
+    {
+      "id": "bunny2",
+      "speaker": "Зайка",
+      "gender": "child",
+      "emotion": "joy",
+      "character_style": "anime",
+      "text": "Ого! Это же мой фонарик! Спасибо, Лиса!",
+      "visual_query": "cartoon bunny happy with lantern smile"
+    },
+    {
+      "id": "n2",
+      "speaker": "narrator",
+      "emotion": "warm",
+      "character_style": "cartoon",
+      "text": "И друзья пошли домой под тёплым светом. Конец.",
+      "visual_query": "cartoon fox bunny walking home warm lantern ending"
+    }
+  ]
+}

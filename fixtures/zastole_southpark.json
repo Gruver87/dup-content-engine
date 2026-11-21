@@ -1,0 +1,74 @@
+{
+  "schema": "dup.content_script.v1",
+  "title": "Застолье: щука, которой никто не поверит",
+  "description": "Кино-мультик: трое друзей за одним столом (South-Park-class ensemble plate). Сюжет по мотивам народных рыбацких тостов/баек с пабликов — диалоги оригинальные, не цитата Comedy Central.",
+  "tags": ["zastole", "ensemble", "cartoon", "southpark-class", "shorts", "dup-labs"],
+  "language": "ru",
+  "aspect": "9:16",
+  "visual_style": "cartoon",
+  "scenes": [
+    {
+      "id": "open",
+      "speaker": "narrator",
+      "emotion": "warm",
+      "gender": "male",
+      "character_style": "cartoon",
+      "text": "Вечер. Кухня. Три друга — Колян, Серёга и Димка — уже за столом. Бутылка посередине. Поехали байки.",
+      "visual_query": "ensemble cast_table southpark трое друзья за столом застолье feast wide table"
+    },
+    {
+      "id": "kolyan_hook",
+      "speaker": "Колян",
+      "gender": "male",
+      "emotion": "joy",
+      "character_style": "cartoon",
+      "text": "Слушайте сюда. На рыбалке клюнуло так, что леска пела. Думаю — бревно. А это щука, килограмм на десять!",
+      "visual_query": "ensemble cast_table southpark застолье колян говорит feast wide table"
+    },
+    {
+      "id": "seryoga_doubt",
+      "speaker": "Серёга",
+      "gender": "male",
+      "emotion": "fun",
+      "character_style": "cartoon",
+      "text": "Ну-ну. Пожарил со сметаной? Альбом фоток есть? Или опять сказки у костра?",
+      "visual_query": "ensemble cast_table southpark застолье серёга спорит feast wide table"
+    },
+    {
+      "id": "kolyan_twist",
+      "speaker": "Колян",
+      "gender": "male",
+      "emotion": "soft",
+      "character_style": "cartoon",
+      "text": "Отпустил. Зачем жарить? Всё равно никто не поверит.",
+      "visual_query": "ensemble cast_table southpark застолье колян punchline feast wide table"
+    },
+    {
+      "id": "dimka_top",
+      "speaker": "Димка",
+      "gender": "male",
+      "emotion": "joy",
+      "character_style": "cartoon",
+      "text": "Я лучше. Поймал такую, что руку вывихнул… пока друзьям руками показывал, какая она была!",
+      "visual_query": "ensemble cast_table southpark застолье димка bayka feast wide table"
+    },
+    {
+      "id": "toast",
+      "speaker": "Серёга",
+      "gender": "male",
+      "emotion": "warm",
+      "character_style": "cartoon",
+      "text": "Ладно. За главное: не улов, а чтобы за этим столом снова сидели вместе. За дружбу!",
+      "visual_query": "ensemble cast_table southpark застолье тост за дружбу feast wide table"
+    },
+    {
+      "id": "close",
+      "speaker": "narrator",
+      "emotion": "warm",
+      "gender": "male",
+      "character_style": "cartoon",
+      "text": "Стопки стукнулись. Байкам конец не скоро — а это уже хороший мультик.",
+      "visual_query": "ensemble cast_table southpark застолье финал трое за столом feast wide table"
+    }
+  ]
+}

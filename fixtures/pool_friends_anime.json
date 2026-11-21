@@ -1,0 +1,56 @@
+{
+  "schema": "dup.content_script.v1",
+  "title": "Друзья у воды · аниме",
+  "description": "Свой аниме-мультик по мотивам летней сцены с друзьями. Локальный Character Kit — не студийное аниме.",
+  "tags": ["anime", "friends", "pool", "cartoon", "dup-labs"],
+  "language": "ru",
+  "aspect": "9:16",
+  "visual_style": "anime",
+  "scenes": [
+    {
+      "id": "n1",
+      "speaker": "narrator",
+      "emotion": "warm",
+      "gender": "male",
+      "character_style": "anime",
+      "text": "Жара. Бассейн. И эти трое снова собрались — как будто лето бесконечное.",
+      "visual_query": "anime_pool anime summer friends pool ensemble"
+    },
+    {
+      "id": "k1",
+      "speaker": "Колян",
+      "gender": "male",
+      "emotion": "joy",
+      "character_style": "anime",
+      "text": "Слышь, помнишь? Ты клялся — только ногами. А сам первый булькнул!",
+      "visual_query": "anime_pool anime summer колян speaks splash"
+    },
+    {
+      "id": "s1",
+      "speaker": "Серёга",
+      "gender": "male",
+      "emotion": "fun",
+      "character_style": "anime",
+      "text": "Это стратегия. Пусть думают, что я серьёзный. А я просто ждал момент!",
+      "visual_query": "anime_pool anime summer серёга speaks"
+    },
+    {
+      "id": "d1",
+      "speaker": "Димка",
+      "gender": "male",
+      "emotion": "warm",
+      "character_style": "anime",
+      "text": "Главное не кто первый прыгнул. Главное — что мы опять все вместе.",
+      "visual_query": "anime_pool anime summer димка warm"
+    },
+    {
+      "id": "n2",
+      "speaker": "narrator",
+      "emotion": "soft",
+      "gender": "male",
+      "character_style": "anime",
+      "text": "Вот и вся байка. Просто друзья, вода и ещё один солнечный день.",
+      "visual_query": "anime_pool anime summer friends ending"
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "schema": "dup.content_script.v1",
+  "title": "Застолье: рыбацкие байки",
+  "description": "Трое друзей за столом — мини-сцена в realistic_stylized Character Kit (не фотореализм / не HeyGen).",
+  "tags": ["zastole", "friends", "dialogue", "shorts", "dup-labs"],
+  "language": "ru",
+  "aspect": "9:16",
+  "visual_style": "realistic_stylized",
+  "scenes": [
+    {
+      "id": "n1",
+      "speaker": "narrator",
+      "emotion": "warm",
+      "gender": "male",
+      "character_style": "realistic_stylized",
+      "text": "Вечер. Три друга за столом. Бутылка уже открыта — пора байкам.",
+      "visual_query": "застолье стол друзья тёплый свет кухня bottle feast table"
+    },
+    {
+      "id": "kolyan1",
+      "speaker": "Колян",
+      "gender": "male",
+      "emotion": "joy",
+      "character_style": "realistic_stylized",
+      "text": "Слушай, вот это было дело на рыбалке. Леска трещит — думаю, бревно!",
+      "visual_query": "застолье колян за столом рассказывает toast feast table"
+    },
+    {
+      "id": "seryoga1",
+      "speaker": "Серёга",
+      "gender": "male",
+      "emotion": "fun",
+      "character_style": "realistic_stylized",
+      "text": "Да брось ты. У тебя каждый раз сом на метр. Вранье любимое!",
+      "visual_query": "застолье серёга спорит за столом friends feast table"
+    },
+    {
+      "id": "dimka1",
+      "speaker": "Димка",
+      "gender": "male",
+      "emotion": "warm",
+      "character_style": "realistic_stylized",
+      "text": "А я вчера реально щуку вытащил. Честное слово — сам не верил.",
+      "visual_query": "застолье димка с бокалом за столом feast table toast"
+    },
+    {
+      "id": "kolyan2",
+      "speaker": "Колян",
+      "gender": "male",
+      "emotion": "soft",
+      "character_style": "realistic_stylized",
+      "text": "Ладно, ладно. Главное не рыба. За дружбу, братцы!",
+      "visual_query": "застолье тост за дружбу стол bottle feast table"
+    },
+    {
+      "id": "n2",
+      "speaker": "narrator",
+      "emotion": "warm",
+      "gender": "male",
+      "character_style": "realistic_stylized",
+      "text": "И снова налили. Истории ещё не кончились.",
+      "visual_query": "застолье вечер тёплый свет стол друзья feast table"
+    }
+  ]
+}

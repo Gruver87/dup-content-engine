@@ -118,16 +118,48 @@ def make_synthetic_clip(
 def pick_local_asset(assets_dir: Path, query: str) -> tuple[Path, AssetLicense] | None:
     if not assets_dir.is_dir():
         return None
-    media = [
-        p
-        for p in assets_dir.iterdir()
-        if p.suffix.lower() in {".mp4", ".mov", ".mkv", ".webm", ".jpg", ".jpeg", ".png"}
-    ]
+    exts = {".mp4", ".mov", ".mkv", ".webm", ".jpg", ".jpeg", ".png"}
+    media: list[Path] = []
+    for p in assets_dir.rglob("*"):
+        if not p.is_file() or p.suffix.lower() not in exts:
+            continue
+        # skip tiny / broken placeholders
+        try:
+            if p.stat().st_size < 50_000 and p.suffix.lower() in {".mp4", ".mov", ".mkv", ".webm"}:
+                continue
+        except OSError:
+            continue
+        media.append(p)
     if not media:
         return None
-    # Deterministic pick from query
-    digest = int(hashlib.sha256(query.encode()).hexdigest()[:8], 16)
-    chosen = media[digest % len(media)]
+    q = (query or "").lower()
+    # Prefer filename / folder keyword hits (e.g. assets/drama/pool.mp4)
+    scored: list[tuple[int, Path]] = []
+    for p in media:
+        blob = f"{p.parent.name} {p.stem}".lower().replace("_", " ").replace("-", " ")
+        score = 0
+        for token in (
+            "drama",
+            "pool",
+            "friends",
+            "table",
+            "застоль",
+            "друз",
+            "hall",
+            "toast",
+            "video",
+        ):
+            if token in q and token in blob:
+                score += 3
+            elif token in blob:
+                score += 1
+        scored.append((score, p))
+    scored.sort(key=lambda t: (-t[0], t[1].name))
+    if scored[0][0] > 0:
+        chosen = scored[0][1]
+    else:
+        digest = int(hashlib.sha256(query.encode()).hexdigest()[:8], 16)
+        chosen = media[digest % len(media)]
     meta_path = assets_dir / "licenses.json"
     attribution = None
     license_name = "local-user-provided"
@@ -136,6 +168,8 @@ def pick_local_asset(assets_dir: Path, query: str) -> tuple[Path, AssetLicense] 
         try:
             meta = json.loads(meta_path.read_text(encoding="utf-8"))
             entry = (meta.get("files") or {}).get(chosen.name) or {}
+            if not entry:
+                entry = (meta.get("files") or {}).get(chosen.as_posix()) or {}
             attribution = entry.get("attribution")
             license_name = entry.get("license") or license_name
             source_url = entry.get("source_url")
@@ -288,8 +322,12 @@ def make_scene_clip(
     prov = (provider or "synthetic").lower()
     assets_dir = assets_dir or Path(os.environ.get("DUP_ASSETS_DIR") or "")
 
-    # Always try local first if directory configured
-    if assets_dir and assets_dir.is_dir():
+    qlow = (visual_query or "").lower()
+    want_live = any(
+        k in qlow for k in ("live", "footage", "user_clip", "local_asset", "my video", "мое видео")
+    )
+    # Local user clips only when explicitly requested — otherwise characters/anime win
+    if (want_live or not use_character) and assets_dir and assets_dir.is_dir():
         picked = pick_local_asset(assets_dir, visual_query)
         if picked:
             src, lic = picked

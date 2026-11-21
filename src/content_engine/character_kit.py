@@ -130,6 +130,36 @@ ROSTER: dict[str, dict[str, Any]] = {
         "line_ru": "Мне страшно. Давай лучше спрячемся!",
         "line_en": "I'm scared. Let's hide!",
     },
+    "колян": {
+        "label": "Kolyan",
+        "label_ru": "Колян",
+        "style": "realistic_stylized",
+        "gender": "male",
+        "default_emotion": "joy",
+        "aliases": ["kolyan", "коля"],
+        "line_ru": "Слушай, вот это было дело…",
+        "line_en": "Listen, here's what happened…",
+    },
+    "серёга": {
+        "label": "Seryoga",
+        "label_ru": "Серёга",
+        "style": "realistic_stylized",
+        "gender": "male",
+        "default_emotion": "fun",
+        "aliases": ["серега", "seryoga", "serge"],
+        "line_ru": "Да брось ты, каждый раз одно и то же!",
+        "line_en": "Come on, it's the same story every time!",
+    },
+    "димка": {
+        "label": "Dimka",
+        "label_ru": "Димка",
+        "style": "realistic_stylized",
+        "gender": "male",
+        "default_emotion": "warm",
+        "aliases": ["дима", "dimka", "dima"],
+        "line_ru": "Честное слово — я сам видел.",
+        "line_en": "Honestly — I saw it myself.",
+    },
     "hero": {
         "label": "Hero",
         "label_ru": "Герой",
@@ -604,6 +634,23 @@ def _speaker_palette(speaker: str | None) -> tuple[tuple[int, int, int], tuple[i
 
 
 def _bg_rgb_from_query(visual_query: str | None, speaker: str | None, style: str) -> tuple[int, int, int]:
+    q = (visual_query or "").lower()
+    # Warm kitchen / feast interiors for застолье plates
+    if any(
+        k in q
+        for k in (
+            "feast",
+            "table",
+            "застоль",
+            "стол",
+            "выпив",
+            "kitchen",
+            "toast",
+            "bottle",
+            "друз",
+        )
+    ):
+        return (48, 32, 28)
     if visual_query:
         try:
             from content_engine.visuals import _color_for
@@ -619,6 +666,840 @@ def _bg_rgb_from_query(visual_query: str | None, speaker: str | None, style: str
         24 + (int(digest[2:4], 16) % 50),
         40 + (int(digest[4:6], 16) % 80),
     )
+
+
+def _is_feast_query(visual_query: str | None) -> bool:
+    q = (visual_query or "").lower()
+    return any(
+        k in q
+        for k in (
+            "feast",
+            "table",
+            "застоль",
+            "стол",
+            "выпив",
+            "toast",
+            "bottle",
+            "kitchen",
+            "друз",
+            "ensemble",
+            "group",
+            "трое",
+            "southpark",
+            "cast_table",
+        )
+    )
+
+
+def _is_anime_pool_query(visual_query: str | None) -> bool:
+    q = (visual_query or "").lower()
+    return any(
+        k in q
+        for k in (
+            "anime_pool",
+            "anime pool",
+            "аниме бассейн",
+            "anime summer",
+            "anime friends pool",
+        )
+    )
+
+
+def _is_ensemble_query(visual_query: str | None) -> bool:
+    """Wide table shot with several characters (South-Park-class group plate)."""
+    q = (visual_query or "").lower()
+    if _is_anime_pool_query(visual_query) or _is_cinematic_drama_query(visual_query):
+        return False
+    return any(
+        k in q
+        for k in (
+            "ensemble",
+            "group",
+            "трое",
+            "southpark",
+            "cast_table",
+            "wide table",
+            "за столом втроём",
+            "за столом втроем",
+            "друзья за столом",
+        )
+    )
+
+
+def _is_cinematic_drama_query(visual_query: str | None) -> bool:
+    """Vertical micro-drama / short-drama cinematic plate (best-effort local)."""
+    q = (visual_query or "").lower()
+    return any(
+        k in q
+        for k in (
+            "shortdrama",
+            "short_drama",
+            "cinematic_drama",
+            "microdrama",
+            "кинодрама",
+            "short drama",
+            "guards",
+            "master hall",
+            "dramatic hall",
+        )
+    )
+
+
+def _sp_mouth(
+    draw: Any,
+    *,
+    cx: int,
+    cy: int,
+    face_r: int,
+    mouth: str,
+    outline: tuple[int, int, int],
+    open_wide: bool,
+) -> None:
+    my = cy + int(face_r * 0.42)
+    mw = int(face_r * (0.42 if open_wide else 0.32))
+    if mouth == "smile":
+        draw.arc(
+            [cx - mw, my - mw // 2, cx + mw, my + mw],
+            start=15,
+            end=165,
+            fill=outline,
+            width=max(4, face_r // 12),
+        )
+    elif mouth == "o" or open_wide:
+        or_ = int(face_r * (0.22 if open_wide else 0.14))
+        draw.ellipse(
+            [cx - or_, my - or_ // 2, cx + or_, my + or_],
+            fill=(40, 20, 20),
+            outline=outline,
+            width=max(2, face_r // 16),
+        )
+    elif mouth == "frown":
+        draw.arc(
+            [cx - mw, my, cx + mw, my + mw],
+            start=200,
+            end=340,
+            fill=outline,
+            width=max(4, face_r // 12),
+        )
+    else:
+        draw.line(
+            [cx - mw // 2, my, cx + mw // 2, my],
+            fill=outline,
+            width=max(4, face_r // 12),
+        )
+
+
+def _draw_sp_bust(
+    draw: Any,
+    *,
+    cx: int,
+    cy: int,
+    face_r: int,
+    skin: tuple[int, int, int],
+    hair: tuple[int, int, int],
+    shirt: tuple[int, int, int],
+    outline: tuple[int, int, int],
+    mouth: str,
+    eye_open: float,
+    speaking: bool,
+    hat: str | None = None,
+) -> None:
+    """South-Park-class construction-paper bust (local homage, not Comedy Central IP)."""
+    # torso
+    torso_top = cy + int(face_r * 0.85)
+    draw.polygon(
+        [
+            (cx - int(face_r * 1.15), torso_top),
+            (cx + int(face_r * 1.15), torso_top),
+            (cx + int(face_r * 1.45), cy + int(face_r * 2.6)),
+            (cx - int(face_r * 1.45), cy + int(face_r * 2.6)),
+        ],
+        fill=shirt,
+        outline=outline,
+        width=max(3, face_r // 14),
+    )
+    # round head
+    ow = max(4, face_r // 10)
+    draw.ellipse(
+        [cx - face_r, cy - face_r, cx + face_r, cy + face_r],
+        fill=skin,
+        outline=outline,
+        width=ow,
+    )
+    # hair / hat
+    if hat == "beanie":
+        draw.ellipse(
+            [cx - int(face_r * 0.95), cy - int(face_r * 1.25), cx + int(face_r * 0.95), cy - int(face_r * 0.15)],
+            fill=hair,
+            outline=outline,
+            width=ow,
+        )
+        draw.rectangle(
+            [cx - int(face_r * 0.92), cy - int(face_r * 0.55), cx + int(face_r * 0.92), cy - int(face_r * 0.2)],
+            fill=hair,
+        )
+    else:
+        draw.ellipse(
+            [cx - int(face_r * 0.92), cy - int(face_r * 1.15), cx + int(face_r * 0.92), cy - int(face_r * 0.25)],
+            fill=hair,
+            outline=outline,
+            width=max(2, face_r // 16),
+        )
+    # eyes — big SP whites
+    eye_w = int(face_r * 0.34)
+    eye_h = int(face_r * 0.30)
+    ey = cy - int(face_r * 0.05)
+    open_amt = max(0.05, min(1.0, float(eye_open)))
+    for side in (-1, 1):
+        ex = cx + side * int(face_r * 0.36)
+        if open_amt < 0.35:
+            draw.line([ex - eye_w, ey, ex + eye_w, ey], fill=outline, width=max(3, face_r // 12))
+        else:
+            eh = max(2, int(eye_h * open_amt))
+            draw.ellipse(
+                [ex - eye_w, ey - eh, ex + eye_w, ey + eh],
+                fill=(255, 255, 255),
+                outline=outline,
+                width=max(2, face_r // 18),
+            )
+            pr = max(3, int(eh * 0.35))
+            draw.ellipse([ex - pr // 2, ey - pr // 2, ex + pr // 2, ey + pr // 2], fill=(20, 20, 20))
+    _sp_mouth(
+        draw,
+        cx=cx,
+        cy=cy,
+        face_r=face_r,
+        mouth=mouth,
+        outline=outline,
+        open_wide=speaking and mouth in {"o", "smile", "line", "small"},
+    )
+    if speaking:
+        # soft spotlight ring
+        draw.ellipse(
+            [cx - face_r - 8, cy - face_r - 8, cx + face_r + 8, cy + face_r + 8],
+            outline=(255, 220, 120),
+            width=max(3, face_r // 16),
+        )
+
+
+def render_table_ensemble_plate(
+    out_png: Path,
+    *,
+    width: int,
+    height: int,
+    speaker: str | None = None,
+    emotion: str | None = None,
+    mouth_override: str | None = None,
+    eye_open: float = 1.0,
+    visual_query: str | None = None,
+) -> Path:
+    """Cinematic wide plate: 3 friends at one table (South-Park-class group shot)."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    out_png.parent.mkdir(parents=True, exist_ok=True)
+    # night kitchen / feast room
+    img = Image.new("RGB", (width, height), (28, 22, 36))
+    draw = ImageDraw.Draw(img)
+    # back wall panels
+    draw.rectangle([0, 0, width, int(height * 0.62)], fill=(54, 38, 48))
+    for i in range(6):
+        x = int(width * (0.08 + i * 0.15))
+        draw.line([x, 40, x, int(height * 0.55)], fill=(42, 28, 36), width=6)
+    # ceiling lamp
+    draw.ellipse(
+        [width // 2 - 70, 40, width // 2 + 70, 120],
+        fill=(255, 210, 120),
+        outline=(180, 140, 60),
+        width=4,
+    )
+    draw.rectangle([width // 2 - 8, 0, width // 2 + 8, 50], fill=(90, 70, 50))
+    # floor
+    draw.rectangle([0, int(height * 0.62), width, height], fill=(36, 28, 24))
+
+    cast = [
+        {
+            "id": "колян",
+            "aliases": {"колян", "kolyan", "коля"},
+            "label": "Колян",
+            "skin": (255, 214, 170),
+            "hair": (60, 40, 30),
+            "shirt": (70, 120, 200),
+            "hat": None,
+            "x": 0.22,
+        },
+        {
+            "id": "серёга",
+            "aliases": {"серёга", "серега", "seryoga", "serge"},
+            "label": "Серёга",
+            "skin": (240, 200, 160),
+            "hair": (30, 30, 35),
+            "shirt": (200, 70, 60),
+            "hat": "beanie",
+            "x": 0.50,
+        },
+        {
+            "id": "димка",
+            "aliases": {"димка", "дима", "dimka", "dima"},
+            "label": "Димка",
+            "skin": (255, 224, 190),
+            "hair": (120, 70, 40),
+            "shirt": (60, 150, 90),
+            "hat": None,
+            "x": 0.78,
+        },
+    ]
+    who = (speaker or "").strip().lower()
+    active = None
+    for c in cast:
+        if who in c["aliases"] or who == c["id"]:
+            active = c["id"]
+            break
+    if active is None and who in {"narrator", "рассказчик", "голос", ""}:
+        active = None  # all quiet / ambient
+    emo = (emotion or "neutral").strip().lower()
+    mouth = mouth_override or _EMOTION_MOUTH.get(emo, "line")
+    outline = (25, 20, 30)
+    face_r = int(min(width, height) * 0.125)
+    cy = int(height * 0.48)
+
+    for c in cast:
+        speaking = active == c["id"]
+        cx = int(width * float(c["x"]))
+        # slight lean toward camera when speaking
+        cy_i = cy - (18 if speaking else 0)
+        r = int(face_r * (1.08 if speaking else 1.0))
+        _draw_sp_bust(
+            draw,
+            cx=cx,
+            cy=cy_i,
+            face_r=r,
+            skin=c["skin"],
+            hair=c["hair"],
+            shirt=c["shirt"],
+            outline=outline,
+            mouth=mouth if speaking else "line",
+            eye_open=eye_open if speaking else min(1.0, float(eye_open) + 0.15),
+            speaking=speaking,
+            hat=c.get("hat"),
+        )
+        # name tags under faces (above table)
+        try:
+            font = ImageFont.truetype("arial.ttf", max(16, width // 36))
+        except OSError:
+            font = ImageFont.load_default()
+        label = c["label"]
+        tb = draw.textbbox((0, 0), label, font=font)
+        tw = tb[2] - tb[0]
+        tx = cx - tw // 2
+        ty = cy + int(face_r * 1.55)
+        pad = 6
+        draw.rounded_rectangle(
+            [tx - pad, ty - 2, tx + tw + pad, ty + (tb[3] - tb[1]) + 6],
+            radius=8,
+            fill=(0, 0, 0) if speaking else (20, 20, 28),
+        )
+        draw.text((tx, ty), label, fill=(255, 230, 120) if speaking else (230, 230, 235), font=font)
+
+    # table in front of everyone
+    ty = int(height * 0.68)
+    draw.polygon(
+        [(0, ty + 50), (width, ty + 50), (width, height), (0, height)],
+        fill=(96, 58, 36),
+    )
+    draw.rectangle([0, ty, width, ty + 56], fill=(138, 90, 58))
+    for i in range(7):
+        y = ty + 8 + i * 7
+        draw.line([12, y, width - 12, y + (i % 2)], fill=(100, 62, 40), width=2)
+    # bottle center + three glasses
+    bx, by = width // 2, ty - 4
+    draw.rounded_rectangle(
+        [bx - 28, by - 150, bx + 28, by],
+        radius=10,
+        fill=(40, 110, 60),
+        outline=outline,
+        width=3,
+    )
+    draw.rectangle([bx - 12, by - 190, bx + 12, by - 150], fill=(40, 110, 60), outline=outline, width=2)
+    draw.ellipse([bx - 14, by - 200, bx + 14, by - 178], fill=(30, 80, 45), outline=outline, width=2)
+    for gx in (int(width * 0.28), int(width * 0.50), int(width * 0.72)):
+        draw.polygon(
+            [(gx - 22, by), (gx + 22, by), (gx + 15, by - 70), (gx - 15, by - 70)],
+            fill=(210, 230, 235),
+            outline=outline,
+            width=2,
+        )
+        draw.rectangle([gx - 12, by - 48, gx + 12, by - 8], fill=(210, 170, 70))
+
+    # title strip for cinematic feel
+    title = "ЗАСТОЛЬЕ"
+    try:
+        tfont = ImageFont.truetype("arial.ttf", max(22, width // 22))
+    except OSError:
+        tfont = ImageFont.load_default()
+    tb = draw.textbbox((0, 0), title, font=tfont)
+    tw = tb[2] - tb[0]
+    draw.rounded_rectangle(
+        [width // 2 - tw // 2 - 18, 28, width // 2 + tw // 2 + 18, 28 + (tb[3] - tb[1]) + 16],
+        radius=12,
+        fill=(0, 0, 0),
+    )
+    draw.text((width // 2 - tw // 2, 36), title, fill=(255, 240, 200), font=tfont)
+
+    # honesty micro-note baked lightly into query unused; keep plate clean
+    _ = visual_query
+    img.save(out_png, format="PNG")
+    return out_png
+
+
+def _paint_feast_wall(img: Any, *, width: int, height: int) -> Any:
+    """Warm kitchen wall + lamp glow behind the cast."""
+    from PIL import Image, ImageDraw
+
+    draw = ImageDraw.Draw(img)
+    draw.rectangle([0, 0, width, height], fill=(62, 42, 36))
+    glow = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(glow)
+    for i, a in enumerate((55, 32, 18)):
+        r = int(width * (0.55 - i * 0.1))
+        gd.ellipse(
+            [
+                width // 2 - r,
+                int(height * 0.06) - r // 4,
+                width // 2 + r,
+                int(height * 0.42) + r // 5,
+            ],
+            fill=(255, 170, 80, a),
+        )
+    return Image.alpha_composite(img.convert("RGBA"), glow).convert("RGB")
+
+
+def _paint_feast_table(img: Any, *, width: int, height: int, speaker: str | None) -> Any:
+    """Wood table + glasses/bottle drawn in front of the torso."""
+    from PIL import ImageDraw
+
+    draw = ImageDraw.Draw(img)
+    ty = int(height * 0.72)
+    draw.polygon(
+        [(0, ty + 36), (width, ty + 36), (width, height), (0, height)],
+        fill=(86, 52, 34),
+    )
+    draw.rectangle([0, ty, width, ty + 42], fill=(124, 82, 54))
+    for i in range(5):
+        y = ty + 6 + i * 7
+        draw.line([16, y, width - 16, y + (i % 2)], fill=(72, 44, 28), width=2)
+    who = (speaker or "").strip().lower()
+    bx = int(width * (0.82 if who in {"серёга", "серега", "seryoga"} else 0.14))
+    by = ty - 4
+    draw.rounded_rectangle(
+        [bx - 24, by - 130, bx + 24, by],
+        radius=8,
+        fill=(36, 88, 52),
+        outline=(18, 40, 24),
+        width=2,
+    )
+    draw.rectangle([bx - 10, by - 168, bx + 10, by - 130], fill=(36, 88, 52))
+    draw.ellipse([bx - 12, by - 178, bx + 12, by - 158], fill=(28, 68, 42))
+    # glasses left/right of speaker so face stays clear
+    for gx in (int(width * 0.30), int(width * 0.70)):
+        draw.polygon(
+            [(gx - 18, by), (gx + 18, by), (gx + 12, by - 58), (gx - 12, by - 58)],
+            fill=(200, 218, 228),
+            outline=(80, 100, 110),
+        )
+        draw.rectangle([gx - 10, by - 38, gx + 10, by - 4], fill=(188, 148, 72))
+    return img
+
+
+def render_anime_pool_plate(
+    out_png: Path,
+    *,
+    width: int,
+    height: int,
+    speaker: str | None = None,
+    emotion: str | None = None,
+    mouth_override: str | None = None,
+    eye_open: float = 1.0,
+    visual_query: str | None = None,
+) -> Path:
+    """Anime-class summer pool trio — local Pillow homage, not studio anime."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    out_png.parent.mkdir(parents=True, exist_ok=True)
+    img = Image.new("RGB", (width, height), (120, 190, 255))
+    draw = ImageDraw.Draw(img)
+    # sky gradient bands
+    for i in range(10):
+        y0 = int(height * i / 20)
+        y1 = int(height * (i + 1) / 20)
+        draw.rectangle([0, y0, width, y1], fill=(110 + i * 8, 180 + i * 4, 255))
+    # sun
+    draw.ellipse([width - 220, 40, width - 40, 220], fill=(255, 230, 120))
+    # water
+    wy = int(height * 0.58)
+    draw.rectangle([0, wy, width, height], fill=(40, 150, 210))
+    for i in range(8):
+        y = wy + 20 + i * 28
+        draw.arc([20, y, width - 20, y + 40], start=0, end=180, fill=(90, 200, 240), width=3)
+    # pool edge
+    draw.rectangle([0, wy - 18, width, wy + 8], fill=(230, 220, 200))
+    # palms (simple)
+    for px in (80, width - 100):
+        draw.line([px, wy - 10, px, 180], fill=(90, 60, 40), width=10)
+        for a in (-40, -10, 20, 50):
+            draw.line([px, 190, px + a, 120], fill=(40, 140, 70), width=8)
+
+    cast = [
+        {
+            "id": "колян",
+            "aliases": {"колян", "kolyan"},
+            "label": "Колян",
+            "skin": (255, 224, 200),
+            "hair": (40, 30, 50),
+            "shirt": (70, 140, 255),
+            "x": 0.22,
+        },
+        {
+            "id": "серёга",
+            "aliases": {"серёга", "серега", "seryoga"},
+            "label": "Серёга",
+            "skin": (255, 214, 190),
+            "hair": (20, 20, 25),
+            "shirt": (255, 90, 90),
+            "x": 0.50,
+        },
+        {
+            "id": "димка",
+            "aliases": {"димка", "дима", "dimka"},
+            "label": "Димка",
+            "skin": (255, 230, 210),
+            "hair": (90, 55, 40),
+            "shirt": (80, 200, 120),
+            "x": 0.78,
+        },
+    ]
+    who = (speaker or "").strip().lower()
+    active = None
+    for c in cast:
+        if who in c["aliases"] or who == c["id"]:
+            active = c["id"]
+            break
+    emo = (emotion or "neutral").strip().lower()
+    mouth = mouth_override or _EMOTION_MOUTH.get(emo, "smile")
+    outline = (40, 30, 50)
+    face_r = int(min(width, height) * 0.12)
+    cy = int(height * 0.42)
+
+    for c in cast:
+        speaking = active == c["id"]
+        cx = int(width * float(c["x"]))
+        cy_i = cy - (14 if speaking else 0)
+        r = int(face_r * (1.06 if speaking else 1.0))
+        # torso in water
+        draw.polygon(
+            [
+                (cx - int(r * 1.2), cy_i + int(r * 0.9)),
+                (cx + int(r * 1.2), cy_i + int(r * 0.9)),
+                (cx + int(r * 1.4), wy + 40),
+                (cx - int(r * 1.4), wy + 40),
+            ],
+            fill=c["shirt"],
+            outline=outline,
+            width=3,
+        )
+        # head
+        draw.ellipse([cx - r, cy_i - r, cx + r, cy_i + r], fill=c["skin"], outline=outline, width=4)
+        # anime hair
+        draw.ellipse(
+            [cx - int(r * 1.05), cy_i - int(r * 1.25), cx + int(r * 1.05), cy_i - int(r * 0.1)],
+            fill=c["hair"],
+            outline=outline,
+            width=3,
+        )
+        draw.ellipse(
+            [cx - int(r * 1.15), cy_i - int(r * 0.3), cx - int(r * 0.45), cy_i + int(r * 0.7)],
+            fill=c["hair"],
+        )
+        draw.ellipse(
+            [cx + int(r * 0.45), cy_i - int(r * 0.3), cx + int(r * 1.15), cy_i + int(r * 0.7)],
+            fill=c["hair"],
+        )
+        # big anime eyes
+        open_amt = max(0.05, min(1.0, float(eye_open)))
+        for side in (-1, 1):
+            ex = cx + side * int(r * 0.38)
+            ey = cy_i - int(r * 0.05)
+            ew, eh = int(r * 0.36), max(2, int(r * 0.42 * open_amt))
+            if open_amt < 0.35:
+                draw.line([ex - ew, ey, ex + ew, ey], fill=outline, width=4)
+            else:
+                draw.ellipse([ex - ew, ey - eh, ex + ew, ey + eh], fill=(255, 255, 255), outline=outline, width=3)
+                ir = max(4, int(eh * 0.55))
+                draw.ellipse([ex - ir, ey - ir // 2, ex + ir, ey + ir], fill=(60, 100, 200))
+                draw.ellipse([ex - ir // 3, ey - ir // 2, ex + ir // 4, ey], fill=(255, 255, 255))
+        # blush
+        for side in (-1, 1):
+            bx = cx + side * int(r * 0.55)
+            by = cy_i + int(r * 0.28)
+            draw.ellipse([bx - 10, by - 6, bx + 10, by + 6], fill=(255, 160, 160))
+        # mouth
+        m = mouth if speaking else "smile"
+        my = cy_i + int(r * 0.45)
+        if speaking:
+            or_ = int(r * 0.18)
+            draw.ellipse([cx - or_, my - or_ // 2, cx + or_, my + or_], fill=(40, 20, 30), outline=outline, width=2)
+        else:
+            draw.arc([cx - int(r * 0.35), my - 8, cx + int(r * 0.35), my + 18], start=20, end=160, fill=outline, width=4)
+        if speaking:
+            draw.ellipse([cx - r - 8, cy_i - r - 8, cx + r + 8, cy_i + r + 8], outline=(255, 220, 80), width=4)
+        try:
+            font = ImageFont.truetype("arial.ttf", max(16, width // 34))
+        except OSError:
+            font = ImageFont.load_default()
+        tb = draw.textbbox((0, 0), c["label"], font=font)
+        tw = tb[2] - tb[0]
+        tx = cx - tw // 2
+        ty = wy + 50
+        draw.rounded_rectangle([tx - 6, ty, tx + tw + 6, ty + (tb[3] - tb[1]) + 8], radius=8, fill=(0, 0, 0))
+        draw.text((tx, ty + 2), c["label"], fill=(255, 240, 150) if speaking else (255, 255, 255), font=font)
+
+    title = "АНИМЕ · БАССЕЙН"
+    try:
+        tfont = ImageFont.truetype("arial.ttf", max(20, width // 26))
+    except OSError:
+        tfont = ImageFont.load_default()
+    tb = draw.textbbox((0, 0), title, font=tfont)
+    tw = tb[2] - tb[0]
+    draw.rounded_rectangle(
+        [width // 2 - tw // 2 - 14, 28, width // 2 + tw // 2 + 14, 28 + (tb[3] - tb[1]) + 14],
+        radius=12,
+        fill=(0, 0, 0),
+    )
+    draw.text((width // 2 - tw // 2, 34), title, fill=(255, 240, 200), font=tfont)
+    _ = visual_query
+    img.save(out_png, format="PNG")
+    return out_png
+
+
+def render_cinematic_drama_plate(
+    out_png: Path,
+    *,
+    width: int,
+    height: int,
+    speaker: str | None = None,
+    emotion: str | None = None,
+    mouth_override: str | None = None,
+    eye_open: float = 1.0,
+    visual_query: str | None = None,
+) -> Path:
+    """Best-effort vertical micro-drama plate — NOT Seedance/HeyGen photoreal.
+
+    Tall stylized figures, dramatic hall, multi-cast + action lean.
+    """
+    from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+    out_png.parent.mkdir(parents=True, exist_ok=True)
+    img = Image.new("RGB", (width, height), (12, 10, 18))
+    draw = ImageDraw.Draw(img)
+    q = (visual_query or "").lower()
+    # deep hall gradient via stacked rects
+    for i in range(14):
+        y0 = int(height * i / 14)
+        y1 = int(height * (i + 1) / 14)
+        shade = 14 + i * 3
+        draw.rectangle([0, y0, width, y1], fill=(shade, shade - 2, shade + 8))
+    # pillars
+    for px in (int(width * 0.12), int(width * 0.88)):
+        draw.rectangle([px - 28, 0, px + 28, int(height * 0.78)], fill=(38, 32, 48))
+        draw.rectangle([px - 36, int(height * 0.78), px + 36, int(height * 0.82)], fill=(55, 45, 40))
+    # torch glows
+    for tx in (int(width * 0.22), int(width * 0.78)):
+        for r, a in ((120, 50), (70, 70), (40, 100)):
+            glow = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+            gd = ImageDraw.Draw(glow)
+            gd.ellipse([tx - r, 80 - r // 2, tx + r, 80 + r], fill=(255, 140, 40, a))
+            img = Image.alpha_composite(img.convert("RGBA"), glow).convert("RGB")
+        draw = ImageDraw.Draw(img)
+        draw.polygon([(tx - 8, 40), (tx + 8, 40), (tx + 4, 95), (tx - 4, 95)], fill=(255, 160, 60))
+    # floor
+    fy = int(height * 0.78)
+    draw.polygon([(0, fy), (width, fy), (width, height), (0, height)], fill=(28, 22, 30))
+    draw.line([0, fy, width, fy], fill=(70, 55, 45), width=4)
+
+    cast = [
+        {
+            "id": "страж1",
+            "aliases": {"страж1", "guard1", "страж", "guard"},
+            "label": "Страж",
+            "skin": (210, 175, 145),
+            "hair": (35, 30, 28),
+            "shirt": (70, 75, 90),
+            "x": 0.22,
+            "role": "guard",
+        },
+        {
+            "id": "мастер",
+            "aliases": {"мастер", "master", "финн", "гостя", "гость"},
+            "label": "Мастер",
+            "skin": (225, 190, 160),
+            "hair": (25, 22, 30),
+            "shirt": (45, 55, 95),
+            "x": 0.50,
+            "role": "master",
+        },
+        {
+            "id": "страж2",
+            "aliases": {"страж2", "guard2"},
+            "label": "Страж",
+            "skin": (200, 165, 140),
+            "hair": (50, 40, 35),
+            "shirt": (65, 70, 85),
+            "x": 0.78,
+            "role": "guard",
+        },
+    ]
+    who = (speaker or "").strip().lower()
+    active = None
+    for c in cast:
+        if who in c["aliases"] or who == c["id"]:
+            active = c["id"]
+            break
+    if "guard" in who or who == "страж":
+        active = "страж1"
+    emo = (emotion or "neutral").strip().lower()
+    mouth = mouth_override or _EMOTION_MOUTH.get(emo, "line")
+    action = any(k in q for k in ("fight", "удар", "action", "decimat", "блок", "confrontation"))
+
+    def _figure(c: dict[str, Any], speaking: bool) -> None:
+        cx = int(width * float(c["x"]))
+        # camera push on speaker
+        scale = 1.12 if speaking else 1.0
+        head_r = int(min(width, height) * 0.095 * scale)
+        # feet on floor
+        foot_y = fy - 8
+        body_h = int(height * 0.42 * scale)
+        hip_y = foot_y - int(body_h * 0.35)
+        head_cy = foot_y - body_h + head_r
+        lean = 0
+        if action and c["role"] == "guard" and not speaking:
+            lean = -18 if c["x"] < 0.5 else 18
+        if action and c["role"] == "master":
+            lean = 0
+            # raised arm / seal gesture
+            ax = cx + 55
+            ay = head_cy + 20
+            draw.line([cx + 20, head_cy + 80, ax, ay], fill=c["shirt"], width=14)
+            draw.ellipse([ax - 16, ay - 16, ax + 16, ay + 16], fill=(220, 180, 80), outline=(40, 30, 20), width=3)
+        outline = (20, 16, 22)
+        # legs
+        for side in (-1, 1):
+            lx = cx + side * int(head_r * 0.55) + lean // 2
+            draw.line([lx, hip_y, lx + side * 8 + lean // 3, foot_y], fill=(40, 35, 50), width=max(10, head_r // 3))
+        # torso
+        draw.polygon(
+            [
+                (cx - int(head_r * 1.1) + lean, head_cy + head_r),
+                (cx + int(head_r * 1.1) + lean, head_cy + head_r),
+                (cx + int(head_r * 1.25) + lean // 2, hip_y),
+                (cx - int(head_r * 1.25) + lean // 2, hip_y),
+            ],
+            fill=c["shirt"],
+            outline=outline,
+            width=3,
+        )
+        # cloak for master
+        if c["role"] == "master":
+            draw.polygon(
+                [
+                    (cx - int(head_r * 1.3), head_cy + head_r // 2),
+                    (cx + int(head_r * 0.2), head_cy + head_r),
+                    (cx - int(head_r * 1.6), hip_y + 20),
+                ],
+                fill=(30, 35, 70),
+            )
+        # head oval (taller = more "drama", less SP ball)
+        rx, ry = int(head_r * 0.85), int(head_r * 1.05)
+        hx, hy = cx + lean // 3, head_cy
+        draw.ellipse([hx - rx, hy - ry, hx + rx, hy + ry], fill=c["skin"], outline=outline, width=3)
+        # hair
+        draw.ellipse(
+            [hx - rx, hy - int(ry * 1.15), hx + rx, hy - int(ry * 0.2)],
+            fill=c["hair"],
+            outline=outline,
+            width=2,
+        )
+        # eyes
+        open_amt = max(0.05, min(1.0, float(eye_open)))
+        for side in (-1, 1):
+            ex = hx + side * int(rx * 0.38)
+            ey = hy - int(ry * 0.08)
+            ew, eh = int(rx * 0.28), max(2, int(ry * 0.18 * open_amt))
+            if open_amt < 0.35:
+                draw.line([ex - ew, ey, ex + ew, ey], fill=outline, width=3)
+            else:
+                draw.ellipse([ex - ew, ey - eh, ex + ew, ey + eh], fill=(245, 245, 248), outline=outline, width=2)
+                pr = max(2, eh // 2)
+                draw.ellipse([ex - pr, ey - pr // 2, ex + pr, ey + pr // 2], fill=(40, 50, 70))
+        # brows
+        for side in (-1, 1):
+            ex = hx + side * int(rx * 0.38)
+            by0 = hy - int(ry * 0.28)
+            draw.line([ex - 12, by0 + (2 if emo in {"anger", "tension"} else 0), ex + 12, by0 - 2], fill=c["hair"], width=3)
+        # mouth
+        m = mouth if speaking else "line"
+        my = hy + int(ry * 0.42)
+        mw = int(rx * 0.45)
+        if speaking and m in {"o", "smile", "line", "small"}:
+            or_ = int(rx * 0.22)
+            draw.ellipse([hx - or_, my - or_ // 2, hx + or_, my + or_], fill=(50, 25, 25), outline=outline, width=2)
+        elif m == "smile":
+            draw.arc([hx - mw, my - 8, hx + mw, my + 18], start=20, end=160, fill=outline, width=3)
+        else:
+            draw.line([hx - mw // 2, my, hx + mw // 2, my], fill=outline, width=3)
+        if speaking:
+            draw.ellipse(
+                [hx - rx - 10, hy - ry - 10, hx + rx + 10, hy + ry + 10],
+                outline=(255, 200, 90),
+                width=4,
+            )
+        # label
+        try:
+            font = ImageFont.truetype("arial.ttf", max(16, width // 34))
+        except OSError:
+            font = ImageFont.load_default()
+        label = c["label"]
+        tb = draw.textbbox((0, 0), label, font=font)
+        tw = tb[2] - tb[0]
+        tx = hx - tw // 2
+        ty = foot_y + 10
+        draw.rounded_rectangle([tx - 6, ty, tx + tw + 6, ty + (tb[3] - tb[1]) + 8], radius=8, fill=(0, 0, 0))
+        draw.text((tx, ty + 2), label, fill=(255, 230, 140) if speaking else (220, 220, 230), font=font)
+
+    # draw guards first, master on top
+    for c in cast:
+        if c["role"] == "guard":
+            _figure(c, speaking=(active == c["id"]))
+    for c in cast:
+        if c["role"] == "master":
+            _figure(c, speaking=(active == c["id"] or (active is None and "master" in q)))
+
+    # title
+    title = "SHORT DRAMA"
+    try:
+        tfont = ImageFont.truetype("arial.ttf", max(20, width // 24))
+    except OSError:
+        tfont = ImageFont.load_default()
+    tb = draw.textbbox((0, 0), title, font=tfont)
+    tw = tb[2] - tb[0]
+    draw.rounded_rectangle(
+        [width // 2 - tw // 2 - 16, 24, width // 2 + tw // 2 + 16, 24 + (tb[3] - tb[1]) + 14],
+        radius=10,
+        fill=(0, 0, 0),
+    )
+    draw.text((width // 2 - tw // 2, 30), title, fill=(255, 220, 160), font=tfont)
+
+    img = img.filter(ImageFilter.GaussianBlur(radius=0.45))
+    img.save(out_png, format="PNG")
+    return out_png
 
 
 def render_character_plate(
@@ -652,12 +1533,54 @@ def render_character_plate(
     if layout not in {"full", "pip"}:
         layout = "full"
 
+    # Anime summer pool ensemble
+    if _is_anime_pool_query(visual_query):
+        return render_anime_pool_plate(
+            out_png,
+            width=width,
+            height=height,
+            speaker=speaker,
+            emotion=emotion,
+            mouth_override=mouth_override,
+            eye_open=eye_open,
+            visual_query=visual_query,
+        )
+
+    # Vertical micro-drama / short-drama cinematic plate
+    if _is_cinematic_drama_query(visual_query):
+        return render_cinematic_drama_plate(
+            out_png,
+            width=width,
+            height=height,
+            speaker=speaker,
+            emotion=emotion,
+            mouth_override=mouth_override,
+            eye_open=eye_open,
+            visual_query=visual_query,
+        )
+
+    # Wide cinematic table cast (many characters in one frame)
+    if _is_ensemble_query(visual_query):
+        return render_table_ensemble_plate(
+            out_png,
+            width=width,
+            height=height,
+            speaker=speaker,
+            emotion=emotion,
+            mouth_override=mouth_override,
+            eye_open=eye_open,
+            visual_query=visual_query,
+        )
+
     bg = _bg_rgb_from_query(visual_query, speaker, key)
     img = Image.new("RGB", (width, height), bg)
+    feast = key == "realistic_stylized" and _is_feast_query(visual_query)
+    if feast:
+        img = _paint_feast_wall(img, width=width, height=height)
     draw = ImageDraw.Draw(img)
 
     # soft vignette / atmosphere for pip beds
-    if layout == "pip":
+    if layout == "pip" and not feast:
         overlay = Image.new("RGBA", (width, height), (0, 0, 0, 0))
         od = ImageDraw.Draw(overlay)
         for i in range(6):
@@ -669,35 +1592,123 @@ def render_character_plate(
         img = Image.alpha_composite(img.convert("RGBA"), overlay).convert("RGB")
         draw = ImageDraw.Draw(img)
 
+    male = (gender or "").lower() in {"male", "man", "m"} or (
+        (speaker or "").strip().lower()
+        in {"колян", "серёга", "серега", "димка", "дима", "hero", "герой", "kolyan", "seryoga", "dimka"}
+    )
+    realistic = key == "realistic_stylized"
+
     if layout == "pip":
-        cx, cy = width // 2, int(height * 0.58)
-        face_r = int(min(width, height) * (0.26 if key != "mascot" else 0.30))
+        cx, cy = width // 2, int(height * (0.52 if feast else 0.58))
+        face_r = int(min(width, height) * (0.24 if realistic else (0.26 if key != "mascot" else 0.30)))
     else:
-        cx, cy = width // 2, int(height * 0.42)
-        face_r = int(min(width, height) * (0.22 if key != "mascot" else 0.26))
+        cx, cy = width // 2, int(height * (0.38 if feast else 0.42))
+        face_r = int(min(width, height) * (0.20 if realistic else (0.22 if key != "mascot" else 0.26)))
     hair, shirt = _speaker_palette(speaker)
+    if realistic and male:
+        # muted adult shirts for feast cast
+        shirt = (
+            max(30, shirt[0] // 2 + 20),
+            max(30, shirt[1] // 2 + 25),
+            max(30, shirt[2] // 2 + 30),
+        )
+        hair = (min(70, hair[0]), min(55, hair[1]), min(45, hair[2]))
     skin = tuple(meta["skin"])
+    if realistic and male:
+        skin = (204, 168, 138)
     outline = tuple(meta["outline"])
     eye_s = float(meta["eye_scale"])
+    if realistic:
+        eye_s = min(eye_s, 1.02)
 
-    # torso
+    # neck (realistic adults)
+    if realistic:
+        nw = int(face_r * 0.55)
+        draw.rectangle(
+            [cx - nw, cy + int(face_r * 0.75), cx + nw, cy + int(face_r * 1.35)],
+            fill=skin,
+            outline=outline,
+            width=1,
+        )
+
+    # torso — stop above feast table so bottles stay visible
+    torso_bottom = int(height * 0.72) if feast else height
     torso = [
-        (cx - face_r * 1.35, cy + face_r * 0.85),
-        (cx + face_r * 1.35, cy + face_r * 0.85),
-        (cx + face_r * 1.7, height),
-        (cx - face_r * 1.7, height),
+        (cx - face_r * 1.25, cy + face_r * 0.9),
+        (cx + face_r * 1.25, cy + face_r * 0.9),
+        (cx + face_r * 1.55, torso_bottom),
+        (cx - face_r * 1.55, torso_bottom),
     ]
     draw.polygon(torso, fill=shirt, outline=outline)
 
-    # head
-    bbox = [cx - face_r, cy - face_r, cx + face_r, cy + face_r]
-    draw.ellipse(bbox, fill=skin, outline=outline, width=max(2, face_r // 18))
+    # head — oval for realistic, circle otherwise
+    if realistic:
+        rx, ry = int(face_r * 0.92), int(face_r * 1.08)
+        bbox = [cx - rx, cy - ry, cx + rx, cy + ry]
+        # soft cheek shadow
+        draw.ellipse(
+            [cx - rx + 6, cy - ry + 10, cx + rx - 2, cy + ry],
+            fill=(max(0, skin[0] - 18), max(0, skin[1] - 22), max(0, skin[2] - 24)),
+        )
+        draw.ellipse(bbox, fill=skin, outline=outline, width=max(2, face_r // 22))
+        # jaw hint
+        draw.arc(
+            [cx - int(rx * 0.95), cy + int(ry * 0.15), cx + int(rx * 0.95), cy + int(ry * 1.05)],
+            start=20,
+            end=160,
+            fill=outline,
+            width=max(2, face_r // 28),
+        )
+    else:
+        bbox = [cx - face_r, cy - face_r, cx + face_r, cy + face_r]
+        draw.ellipse(bbox, fill=skin, outline=outline, width=max(2, face_r // 18))
 
-    # hair cap
-    hair_bbox = [cx - face_r, cy - face_r * 1.15, cx + face_r, cy - face_r * 0.15]
-    draw.ellipse(hair_bbox, fill=hair, outline=outline, width=max(2, face_r // 20))
+    # hair (for realistic male: short cap drawn *before* face so forehead stays clear)
+    if realistic and male:
+        rx_h, ry_h = int(face_r * 0.94), int(face_r * 1.05)
+        # top crop + slight temples only
+        draw.ellipse(
+            [cx - rx_h, cy - int(ry_h * 1.22), cx + rx_h, cy - int(ry_h * 0.15)],
+            fill=hair,
+            outline=outline,
+            width=1,
+        )
+        draw.pieslice(
+            [cx - rx_h - 4, cy - int(ry_h * 0.55), cx - rx_h + int(face_r * 0.35), cy + int(ry_h * 0.35)],
+            start=90,
+            end=270,
+            fill=hair,
+        )
+        draw.pieslice(
+            [cx + rx_h - int(face_r * 0.35), cy - int(ry_h * 0.55), cx + rx_h + 4, cy + int(ry_h * 0.35)],
+            start=270,
+            end=90,
+            fill=hair,
+        )
+        # re-cover face oval so hair doesn't swallow the forehead
+        rx, ry = int(face_r * 0.92), int(face_r * 1.08)
+        draw.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=skin, outline=outline, width=max(2, face_r // 22))
+        draw.arc(
+            [cx - int(rx * 0.98), cy - int(ry * 1.05), cx + int(rx * 0.98), cy - int(ry * 0.2)],
+            start=200,
+            end=340,
+            fill=hair,
+            width=max(7, face_r // 9),
+        )
+        draw.arc(
+            [cx - int(rx * 0.95), cy + int(ry * 0.15), cx + int(rx * 0.95), cy + int(ry * 1.05)],
+            start=20,
+            end=160,
+            fill=outline,
+            width=max(2, face_r // 28),
+        )
+    elif not realistic:
+        hair_bbox = [cx - face_r, cy - face_r * 1.15, cx + face_r, cy - face_r * 0.15]
+        draw.ellipse(hair_bbox, fill=hair, outline=outline, width=max(2, face_r // 20))
+    else:
+        hair_bbox = [cx - face_r, cy - face_r * 1.15, cx + face_r, cy - face_r * 0.15]
+        draw.ellipse(hair_bbox, fill=hair, outline=outline, width=max(2, face_r // 20))
     if key == "anime":
-        # side locks
         draw.ellipse(
             [cx - face_r * 1.15, cy - face_r * 0.4, cx - face_r * 0.55, cy + face_r * 0.6],
             fill=hair,
@@ -709,18 +1720,26 @@ def render_character_plate(
             outline=outline,
         )
     if key == "mascot":
-        # ears
         er = int(face_r * 0.35)
-        draw.ellipse([cx - face_r - er // 2, cy - face_r - er // 3, cx - face_r + er, cy - face_r + er], fill=skin, outline=outline)
-        draw.ellipse([cx + face_r - er, cy - face_r - er // 3, cx + face_r + er // 2, cy - face_r + er], fill=skin, outline=outline)
+        draw.ellipse(
+            [cx - face_r - er // 2, cy - face_r - er // 3, cx - face_r + er, cy - face_r + er],
+            fill=skin,
+            outline=outline,
+        )
+        draw.ellipse(
+            [cx + face_r - er, cy - face_r - er // 3, cx + face_r + er // 2, cy - face_r + er],
+            fill=skin,
+            outline=outline,
+        )
 
-    # eyes (eye_open < ~0.35 → closed lid line for blink frames)
-    eye_w = int(face_r * 0.28 * eye_s)
-    eye_h = int(face_r * 0.22 * eye_s)
-    ey = cy - int(face_r * 0.08)
+    # eyes
+    eye_w = int(face_r * (0.22 if realistic else 0.28) * eye_s)
+    eye_h = int(face_r * (0.14 if realistic else 0.22) * eye_s)
+    ey = cy - int(face_r * (0.12 if realistic else 0.08))
     open_amt = max(0.05, min(1.0, float(eye_open)))
+    eh_ref = max(2, int(eye_h * open_amt))
     for side in (-1, 1):
-        ex = cx + side * int(face_r * 0.38)
+        ex = cx + side * int(face_r * (0.34 if realistic else 0.38))
         if open_amt < 0.35:
             draw.line(
                 [ex - eye_w, ey, ex + eye_w, ey],
@@ -728,45 +1747,99 @@ def render_character_plate(
                 width=max(3, face_r // 14),
             )
         else:
-            eh = max(2, int(eye_h * open_amt))
+            eh = eh_ref
             draw.ellipse(
                 [ex - eye_w, ey - eh, ex + eye_w, ey + eh],
-                fill=(250, 250, 255),
+                fill=(245, 245, 248),
                 outline=outline,
                 width=2,
             )
-            iris_r = max(3, int(eh * 0.55))
-            iris = (40, 80, 140) if key != "mascot" else (40, 40, 40)
-            draw.ellipse([ex - iris_r, ey - iris_r, ex + iris_r, ey + iris_r], fill=iris)
+            iris_r = max(3, int(eh * (0.7 if realistic else 0.55)))
+            iris = (
+                (55, 70, 55)
+                if realistic and male
+                else ((40, 80, 140) if key != "mascot" else (40, 40, 40))
+            )
             draw.ellipse(
-                [ex - iris_r // 3, ey - iris_r // 2, ex + iris_r // 4, ey],
+                [ex - iris_r, ey - iris_r // 2, ex + iris_r, ey + iris_r // 2],
+                fill=iris,
+            )
+            draw.ellipse(
+                [ex - iris_r // 3, ey - iris_r // 3, ex + iris_r // 5, ey],
                 fill=(255, 255, 255),
             )
+        if realistic and male:
+            by0 = ey - eh_ref - int(face_r * 0.12)
+            draw.line(
+                [ex - eye_w - 4, by0 + 2, ex + eye_w + 2, by0 - 2],
+                fill=hair,
+                width=max(3, face_r // 18),
+            )
 
-    # brows / cheeks / mouth by emotion (mouth_override for lip-animate frames)
     emo = (emotion or "neutral").strip().lower()
     mouth = mouth_override or _EMOTION_MOUTH.get(emo, "line")
-    if meta.get("cheek"):
+    if meta.get("cheek") and not realistic:
         cr = int(face_r * 0.12)
         for side in (-1, 1):
             draw.ellipse(
-                [cx + side * int(face_r * 0.55) - cr, cy + int(face_r * 0.25) - cr // 2, cx + side * int(face_r * 0.55) + cr, cy + int(face_r * 0.25) + cr],
+                [
+                    cx + side * int(face_r * 0.55) - cr,
+                    cy + int(face_r * 0.25) - cr // 2,
+                    cx + side * int(face_r * 0.55) + cr,
+                    cy + int(face_r * 0.25) + cr,
+                ],
                 fill=(255, 140, 140),
             )
 
-    my = cy + int(face_r * 0.42)
-    mw = int(face_r * 0.35)
+    # light stubble for adult male realistic
+    if realistic and male:
+        stub = (150, 120, 100)
+        for i in range(18):
+            sx = cx - int(face_r * 0.45) + (i * 17) % int(face_r * 0.9)
+            sy = cy + int(face_r * 0.28) + (i * 11) % int(face_r * 0.35)
+            draw.point((sx, sy), fill=stub)
+            draw.point((sx + 1, sy + 1), fill=stub)
+
+    my = cy + int(face_r * (0.48 if realistic else 0.42))
+    mw = int(face_r * 0.32)
     if mouth == "smile":
-        draw.arc([cx - mw, my - mw // 2, cx + mw, my + mw], start=20, end=160, fill=outline, width=max(3, face_r // 16))
+        draw.arc(
+            [cx - mw, my - mw // 2, cx + mw, my + mw],
+            start=20,
+            end=160,
+            fill=outline,
+            width=max(3, face_r // 16),
+        )
     elif mouth == "frown":
-        draw.arc([cx - mw, my, cx + mw, my + mw], start=200, end=340, fill=outline, width=max(3, face_r // 16))
+        draw.arc(
+            [cx - mw, my, cx + mw, my + mw],
+            start=200,
+            end=340,
+            fill=outline,
+            width=max(3, face_r // 16),
+        )
     elif mouth == "o":
         or_ = int(face_r * 0.12)
-        draw.ellipse([cx - or_, my - or_, cx + or_, my + or_], outline=outline, width=max(2, face_r // 18))
+        draw.ellipse(
+            [cx - or_, my - or_, cx + or_, my + or_],
+            outline=outline,
+            width=max(2, face_r // 18),
+        )
     elif mouth == "small":
-        draw.ellipse([cx - mw // 3, my, cx + mw // 3, my + max(2, face_r // 20)], fill=outline)
+        draw.ellipse(
+            [cx - mw // 3, my, cx + mw // 3, my + max(2, face_r // 20)],
+            fill=outline,
+        )
     else:
-        draw.line([cx - mw // 2, my, cx + mw // 2, my], fill=outline, width=max(3, face_r // 16))
+        draw.line(
+            [cx - mw // 2, my, cx + mw // 2, my],
+            fill=outline,
+            width=max(3, face_r // 16),
+        )
+
+    if feast:
+        img = _paint_feast_table(img, width=width, height=height, speaker=speaker)
+        draw = ImageDraw.Draw(img)
 
     # name label
     name = (speaker or "Narrator").strip()[:24]
@@ -776,18 +1849,22 @@ def render_character_plate(
         font = ImageFont.load_default()
     tw = draw.textbbox((0, 0), name, font=font)
     tx = (width - (tw[2] - tw[0])) // 2
-    ty = int(height * 0.88)
+    label_y = int(height * (0.90 if feast else 0.88))
     pad = 8
     draw.rounded_rectangle(
-        [tx - pad, ty - pad // 2, tx + (tw[2] - tw[0]) + pad, ty + (tw[3] - tw[1]) + pad],
+        [
+            tx - pad,
+            label_y - pad // 2,
+            tx + (tw[2] - tw[0]) + pad,
+            label_y + (tw[3] - tw[1]) + pad,
+        ],
         radius=10,
-        fill=(0, 0, 0, ),
+        fill=(0, 0, 0),
     )
-    # pillow RGB rounded_rectangle fill is fine; draw text
-    draw.text((tx, ty), name, fill=(255, 255, 255), font=font)
+    draw.text((tx, label_y), name, fill=(255, 255, 255), font=font)
 
     if meta.get("soft"):
-        img = img.filter(ImageFilter.GaussianBlur(radius=0.8))
+        img = img.filter(ImageFilter.GaussianBlur(radius=0.65 if realistic else 0.8))
 
     img.save(out_png, format="PNG")
     return out_png

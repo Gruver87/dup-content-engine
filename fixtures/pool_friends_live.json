@@ -1,0 +1,56 @@
+{
+  "schema": "dup.content_script.v1",
+  "title": "Друзья у воды",
+  "description": "Живое видео пользователя из assets/drama + VO. Не AI short-drama, не Pillow-человечки.",
+  "tags": ["live", "friends", "pool", "shorts", "dup-labs"],
+  "language": "ru",
+  "aspect": "9:16",
+  "visual_style": "off",
+  "scenes": [
+    {
+      "id": "n1",
+      "speaker": "narrator",
+      "emotion": "warm",
+      "gender": "male",
+      "character_style": "off",
+      "text": "Жара. Бассейн. И эти трое снова собрались — как будто время остановилось.",
+      "visual_query": "drama pool friends summer live footage"
+    },
+    {
+      "id": "k1",
+      "speaker": "Колян",
+      "gender": "male",
+      "emotion": "joy",
+      "character_style": "off",
+      "text": "Слышь, помнишь прошлый раз? Ты говорил — в воду только ногами. А сам первый булькнул!",
+      "visual_query": "drama pool friends splash live"
+    },
+    {
+      "id": "s1",
+      "speaker": "Серёга",
+      "gender": "male",
+      "emotion": "fun",
+      "character_style": "off",
+      "text": "Это стратегия. Пусть думают, что я серьёзный. А я просто ждал момент.",
+      "visual_query": "drama pool friends talking live"
+    },
+    {
+      "id": "d1",
+      "speaker": "Димка",
+      "gender": "male",
+      "emotion": "warm",
+      "character_style": "off",
+      "text": "Главное не кто первый прыгнул. Главное — что мы опять все вместе.",
+      "visual_query": "drama pool friends together live"
+    },
+    {
+      "id": "n2",
+      "speaker": "narrator",
+      "emotion": "soft",
+      "gender": "male",
+      "character_style": "off",
+      "text": "Вот и вся байка. Без печатей и стражей — просто друзья и вода.",
+      "visual_query": "drama pool friends ending live"
+    }
+  ]
+}

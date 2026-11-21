@@ -324,12 +324,16 @@ def apply_motion(
             out.write_bytes(clip.read_bytes())
         return out, "motion=none"
     frames = max(1, int(duration_sec * fps))
-    # Slow zoom toward center
+    # Slow zoom toward center.
+    # d=1: one output frame per input frame. Using d=frames blacks out
+    # short still-plate clips (zoompan holds each input frame too long / empties).
     z_expr = f"min({zoom:.4f},1+({zoom:.4f}-1)*on/{frames})"
+    sw = max(width + 2, int(round(width * zoom)))
+    sh = max(height + 2, int(round(height * zoom)))
     vf = (
-        f"scale={int(width * zoom)}:{int(height * zoom)},"
+        f"scale={sw}:{sh},"
         f"zoompan=z='{z_expr}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
-        f"d={frames}:s={width}x{height}:fps={fps}"
+        f"d=1:s={width}x{height}:fps={fps}"
     )
     run_ffmpeg(
         [

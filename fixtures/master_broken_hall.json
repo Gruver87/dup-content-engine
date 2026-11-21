@@ -1,0 +1,74 @@
+{
+  "schema": "dup.content_script.v1",
+  "title": "Мастер у ворот",
+  "description": "Best-effort vertical short-drama plate (локальный cinematic_drama). Не Seedance/HeyGen — попытка ближе к TikTok micro-drama референсу.",
+  "tags": ["shortdrama", "cinematic", "action", "dup-labs"],
+  "language": "ru",
+  "aspect": "9:16",
+  "visual_style": "realistic_stylized",
+  "scenes": [
+    {
+      "id": "hook",
+      "speaker": "narrator",
+      "emotion": "tension",
+      "gender": "male",
+      "character_style": "realistic_stylized",
+      "text": "Ночь. Ворота клана. Два стража уже готовы к крови.",
+      "visual_query": "shortdrama cinematic_drama dramatic hall guards confrontation night"
+    },
+    {
+      "id": "g1",
+      "speaker": "Страж",
+      "gender": "male",
+      "emotion": "anger",
+      "character_style": "realistic_stylized",
+      "text": "Стой. Нищий с горы сюда не ходит. Разворачивайся.",
+      "visual_query": "shortdrama cinematic_drama guards block gate confrontation"
+    },
+    {
+      "id": "m1",
+      "speaker": "Мастер",
+      "gender": "male",
+      "emotion": "soft",
+      "character_style": "realistic_stylized",
+      "text": "Я пришёл по брачному контракту. И по печати Короля Драконов.",
+      "visual_query": "shortdrama cinematic_drama master hall seal gesture"
+    },
+    {
+      "id": "g2",
+      "speaker": "Страж",
+      "gender": "male",
+      "emotion": "fun",
+      "character_style": "realistic_stylized",
+      "text": "Печать? Ха. Ещё один самозванец. Ломаем ему руки.",
+      "visual_query": "shortdrama cinematic_drama guards fight action confrontation"
+    },
+    {
+      "id": "action",
+      "speaker": "narrator",
+      "emotion": "tension",
+      "gender": "male",
+      "character_style": "realistic_stylized",
+      "text": "Удар. Тишина. Стражи на камне. Печать в воздухе горит золотом.",
+      "visual_query": "shortdrama cinematic_drama action fight decimated guards master hall"
+    },
+    {
+      "id": "m2",
+      "speaker": "Мастер",
+      "gender": "male",
+      "emotion": "warm",
+      "character_style": "realistic_stylized",
+      "text": "Передайте старейшинам: мастер спустился с горы. Контракт в силе.",
+      "visual_query": "shortdrama cinematic_drama master hall reveal cliffhanger"
+    },
+    {
+      "id": "end",
+      "speaker": "narrator",
+      "emotion": "tension",
+      "gender": "male",
+      "character_style": "realistic_stylized",
+      "text": "А в зале уже ждут те, кто этот контракт хотел разорвать…",
+      "visual_query": "shortdrama cinematic_drama dramatic hall cliffhanger"
+    }
+  ]
+}
