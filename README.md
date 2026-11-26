@@ -1,3 +1,9 @@
+<p align="center">
+  <a href="https://github.com/Gruver87">
+    <img src="https://raw.githubusercontent.com/Gruver87/Gruver87/main/assets/card-dup-content-engine.png" alt="dup-content-engine — Automated Script-to-Cinema Pipeline" width="880" />
+  </a>
+</p>
+
 # DUP Content Engine
 
 **Fail-closed laptop media pipeline** — script → TTS → visuals → FFmpeg → policy gate → verified pack.
