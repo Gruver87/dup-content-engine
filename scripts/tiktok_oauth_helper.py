@@ -28,27 +28,9 @@ DEFAULT_SCOPES = "user.info.basic,video.upload"
 ROOT = Path(__file__).resolve().parents[1]
 ENV_PATH = ROOT / ".env"
 
-
-def _upsert_env(path: Path, key: str, value: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    lines: list[str] = []
-    if path.is_file():
-        lines = path.read_text(encoding="utf-8").splitlines()
-    out: list[str] = []
-    found = False
-    prefix = f"{key}="
-    for line in lines:
-        if line.startswith(prefix) or line.startswith(f"#{prefix}"):
-            out.append(f"{key}={value}")
-            found = True
-        else:
-            out.append(line)
-    if not found:
-        if out and out[-1].strip():
-            out.append("")
-        out.append("# TikTok Content Posting (official OAuth)")
-        out.append(f"{key}={value}")
-    path.write_text("\n".join(out) + "\n", encoding="utf-8")
+# Same single store as the rest of content-engine (see src/content_engine/tiktok_credstore.py).
+sys.path.insert(0, str(ROOT / "src"))
+from content_engine.tiktok_credstore import persist_tokens  # noqa: E402
 
 
 def _extract_code(redirected: str) -> str:
@@ -193,21 +175,21 @@ def main() -> int:
             )
         return 1
 
-    _upsert_env(ENV_PATH, "TIKTOK_ACCESS_TOKEN", str(token))
+    token_values: dict[str, str] = {"TIKTOK_ACCESS_TOKEN": str(token), "TIKTOK_PRIVACY_LEVEL": "SELF_ONLY"}
     refresh = body.get("refresh_token") if isinstance(body, dict) else None
     if refresh:
-        _upsert_env(ENV_PATH, "TIKTOK_REFRESH_TOKEN", str(refresh))
-    _upsert_env(ENV_PATH, "TIKTOK_PRIVACY_LEVEL", "SELF_ONLY")
-    # Needed for automatic refresh later (never commit .env)
-    save_creds = input("Save CLIENT_KEY/SECRET to .env for auto-refresh? [Y/n]: ").strip().lower()
+        token_values["TIKTOK_REFRESH_TOKEN"] = str(refresh)
+    # Needed for automatic refresh later. Stored in Windows Credential Manager, not in a plaintext file.
+    save_creds = input("Save CLIENT_KEY/SECRET for auto-refresh (Windows Credential Manager)? [Y/n]: ").strip().lower()
     if save_creds in {"", "y", "yes"}:
-        _upsert_env(ENV_PATH, "TIKTOK_CLIENT_KEY", client_key)
-        _upsert_env(ENV_PATH, "TIKTOK_CLIENT_SECRET", client_secret)
-        print("Saved client creds for refresh (local .env only).")
+        token_values["TIKTOK_CLIENT_KEY"] = client_key
+        token_values["TIKTOK_CLIENT_SECRET"] = client_secret
+    where = persist_tokens(token_values, env_path=ENV_PATH)
+    print(f"Saved TikTok credentials to: {', '.join(where)}")
 
     last4 = str(token)[-4:] if len(str(token)) >= 4 else "****"
     print()
-    print(f"OK — wrote TIKTOK_ACCESS_TOKEN to .env (len={len(str(token))}, last4=…{last4})")
+    print(f"OK — wrote TIKTOK_ACCESS_TOKEN (len={len(str(token))}, last4=…{last4})")
     print("Refresh later: python -m content_engine tiktok-refresh")
     print("Next: python -m content_engine tiktok <mp4> --pack <pack> --dry-run")
     print("Do not commit .env.")

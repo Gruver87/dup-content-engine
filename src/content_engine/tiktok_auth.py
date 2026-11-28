@@ -8,30 +8,10 @@ from typing import Any
 
 from content_engine.env_file import load_dotenv
 from content_engine.pipeline import PACKAGE_ROOT
+from content_engine.tiktok_credstore import persist_tokens
 
 TOKEN_URL = "https://open.tiktokapis.com/v2/oauth/token/"
 ENV_PATH = PACKAGE_ROOT / ".env"
-
-
-def _upsert_env(path: Path, key: str, value: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    lines: list[str] = []
-    if path.is_file():
-        lines = path.read_text(encoding="utf-8").splitlines()
-    out: list[str] = []
-    found = False
-    prefix = f"{key}="
-    for line in lines:
-        if line.startswith(prefix) or line.startswith(f"#{prefix}"):
-            out.append(f"{key}={value}")
-            found = True
-        else:
-            out.append(line)
-    if not found:
-        if out and out[-1].strip():
-            out.append("")
-        out.append(f"{key}={value}")
-    path.write_text("\n".join(out) + "\n", encoding="utf-8")
 
 
 def refresh_access_token(
@@ -101,11 +81,14 @@ def refresh_access_token(
 
     new_refresh = body.get("refresh_token") or refresh
     expires_in = body.get("expires_in")
+    persisted_to: list[str] = []
     if persist:
-        _upsert_env(dest, "TIKTOK_ACCESS_TOKEN", str(token))
-        _upsert_env(dest, "TIKTOK_REFRESH_TOKEN", str(new_refresh))
-        os.environ["TIKTOK_ACCESS_TOKEN"] = str(token)
-        os.environ["TIKTOK_REFRESH_TOKEN"] = str(new_refresh)
+        # TikTok rotates the refresh token on every refresh: write it to the single shared store,
+        # never to a second copy that would be left with a dead token.
+        persisted_to = persist_tokens(
+            {"TIKTOK_ACCESS_TOKEN": str(token), "TIKTOK_REFRESH_TOKEN": str(new_refresh)},
+            env_path=dest,
+        )
 
     last4 = str(token)[-4:] if len(str(token)) >= 4 else "****"
     return {
@@ -115,6 +98,7 @@ def refresh_access_token(
         "expires_in": expires_in,
         "refresh_rotated": str(new_refresh) != refresh,
         "persisted": persist,
+        "persisted_to": persisted_to,
         "env": str(dest),
         "note": "Official refresh only — not a cookie/session bot.",
     }

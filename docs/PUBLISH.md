@@ -30,13 +30,15 @@ Refuse upload if pack gate is not ALLOW. There is no Shorts-specific endpoint �
 ## TikTok (official Content Posting API)
 
 ```bash
-# One-shot OAuth → writes TIKTOK_ACCESS_TOKEN into local .env (never commit .env):
+# One-shot OAuth → stores TikTok credentials in Windows Credential Manager (DUP-Presenter/TIKTOK_*),
+# shared with DUP Presenter. No TIKTOK_* values are written to .env any more:
 python scripts/tiktok_oauth_helper.py
 # Portal redirect URI must be exactly: https://github.com
 # Scopes requested: user.info.basic,video.upload
-# Keep access token fresh (official refresh_token grant):
+# Keep access token fresh (official refresh_token grant; rotated token is written back to the store):
 python -m content_engine tiktok-refresh
-# Requires TIKTOK_CLIENT_KEY / TIKTOK_CLIENT_SECRET / TIKTOK_REFRESH_TOKEN in .env
+# Requires TIKTOK_CLIENT_KEY / TIKTOK_CLIENT_SECRET / TIKTOK_REFRESH_TOKEN in Credential Manager (or env).
+# Only one copy of the refresh token must exist: TikTok rotates it on every refresh.
 # Publish also auto-refreshes once on access_token_invalid.
 
 # Validate pack + env (no API call):
