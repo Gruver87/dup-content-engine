@@ -112,7 +112,10 @@ def tiktok_publish(
     size = mp4.stat().st_size
     # Single-chunk upload for typical Shorts (<64MB); chunk if larger
     chunk_size = size if size <= 64 * 1024 * 1024 else 10 * 1024 * 1024
-    total_chunks = max(1, (size + chunk_size - 1) // chunk_size)
+    # TikTok rule: total_chunk_count = floor(video_size / chunk_size); the last
+    # chunk absorbs the remainder (allowed up to 128 MB). ceil() is rejected
+    # with "The total chunk count is invalid".
+    total_chunks = max(1, size // chunk_size)
 
     if mode == "inbox":
         init_url = f"{API}/v2/post/publish/inbox/video/init/"
@@ -194,8 +197,15 @@ def tiktok_publish(
             with mp4.open("rb") as f:
                 for i in range(total_chunks):
                     start = i * chunk_size
-                    chunk = f.read(chunk_size)
+                    is_last = i == total_chunks - 1
+                    chunk = f.read(size - start if is_last else chunk_size)
                     end = start + len(chunk) - 1
+                    if not chunk or (is_last and end != size - 1):
+                        return {
+                            "ok": False,
+                            "error": f"local read mismatch on chunk {i}: expected end {size - 1}, got {end}",
+                            **meta,
+                        }
                     put_headers = {
                         "Content-Type": "video/mp4",
                         "Content-Length": str(len(chunk)),
