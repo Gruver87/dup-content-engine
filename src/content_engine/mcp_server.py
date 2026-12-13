@@ -1,4 +1,7 @@
-"""Optional Cursor MCP server — offline tools, no API keys required."""
+"""Optional Cursor MCP server — offline tools, no API keys required.
+
+Tool docstrings are Presenter-grade TDQS prose (Call first / Not X / returns).
+"""
 
 from __future__ import annotations
 
@@ -28,7 +31,7 @@ def build_server():
 
     @mcp.tool()
     def doctor() -> str:
-        """Toolchain / version snapshot (no secrets)."""
+        """Discovery entry: return {version, ffmpeg, font, tts_provider, note} toolchain snapshot without secrets. Call first before write_offline_script or score_fixture so agents know ffmpeg/font/TTS state. Read-only. Not a hook score (score_fixture), not script generation (write_offline_script), not pack listing (list_out_packs). ALLOW ≠ growth; keys optional. Doctor ≠ PASS."""
         from content_engine.caption_burn import find_font
         from content_engine.ffmpeg_util import ffmpeg_bin
         from content_engine.voice import resolve_provider
@@ -46,13 +49,13 @@ def build_server():
 
     @mcp.tool()
     def score_fixture() -> str:
-        """Hook heuristic for the demo fixture script."""
+        """Score the demo fixture script with the offline hook heuristic; returns JSON score payload. Use to sanity-check the fixture path. Not toolchain status (doctor), not writing a new topic script (write_offline_script), not listing verified packs (list_out_packs). Offline only — score ≠ PASS / ≠ growth."""
         script = load_script(DEFAULT_FIXTURE)
         return json.dumps(score_script(script), indent=2)
 
     @mcp.tool()
     def write_offline_script(topic: str) -> str:
-        """Write an offline topic script under out/mcp/ (no LLM key)."""
+        """Write an offline topic script under out/mcp/script.json (prefer_llm=false — no API key). Returns {source, script, title}. Use after doctor when you need a deterministic script file. Not fixture scoring (score_fixture), not listing verified packs (list_out_packs), not a live LLM writer. Offline write ≠ PASS / ≠ growth."""
         out = PACKAGE_ROOT / "out" / "mcp" / "script.json"
         script, source = write_topic_script(topic, out, prefer_llm=False)
         return json.dumps(
@@ -62,7 +65,7 @@ def build_server():
 
     @mcp.tool()
     def list_out_packs() -> str:
-        """List verified_pack_*.json under out/ (evidence on disk)."""
+        """List verified_pack_*.json under out/ (last 20 paths + count). Use to find evidence packs already on disk. Not toolchain status (doctor), not fixture score (score_fixture), not writing a new script (write_offline_script). Listing packs ≠ PASS / ≠ growth."""
         root = PACKAGE_ROOT / "out"
         packs = sorted(root.rglob("verified_pack_*.json"))
         return json.dumps(

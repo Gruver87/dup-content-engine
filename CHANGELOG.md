@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.58 — 2026-12-13
+
+- **MCP TDQS Presenter-style** docstrings (Call first / Not X sibling routing) on
+  `doctor` / `score_fixture` / `write_offline_script` / `list_out_packs`. Not PASS.
+
 ## 0.1.57 — 2026-11-18
 
 Dense batch (~10):
