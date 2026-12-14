@@ -15,4 +15,4 @@ ALLOW ≠ growth. ready ≠ posted. Product path = TikTok **inbox** (входя�
 3. **Publish** — probe / preflight / inbox dry-run; `--live` only when preflight ok + you said «залей».
 4. **System** — doctor / keys presence (never token values).
 
-Languages in the sidebar (same set as ProofPack / BlackBox): **RU · EN · ES · PT · DE**. Light/dark theme toggle. Screenshots captured from live v0.1.73 overview (2026-12-14).
+Languages in the sidebar (same set as ProofPack / BlackBox): **RU · EN · ES · PT · DE**. Light/dark theme toggle. Overview: publish next · templates · looks · Media QA. Screenshots from live overview (refresh after serve).

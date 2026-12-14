@@ -130,11 +130,42 @@ def check_ready(
         ),
     )
 
+    media_qa_soft: dict[str, Any] | None = None
+    if mp4 and mp4.is_file() and mp4.stat().st_size > 250_000:
+        try:
+            from content_engine.media_qa import run_media_qa
+
+            qa = run_media_qa(mp4)
+            media_qa_soft = {
+                "ok_soft": qa.get("ok"),
+                "warnings": qa.get("warnings") or [],
+                "silence_events": qa.get("silence_events"),
+                "black_events": qa.get("black_events"),
+                "freeze_events": qa.get("freeze_events"),
+                "lufs_integrated": (qa.get("loudness") or {}).get("lufs_integrated"),
+            }
+            add(
+                "media_qa_soft",
+                bool(qa.get("ok")),
+                (
+                    "structural OK"
+                    if qa.get("ok")
+                    else f"soft warns={len(qa.get('warnings') or [])}"
+                ),
+            )
+        except Exception as exc:  # noqa: BLE001
+            media_qa_soft = {"ok_soft": None, "error": type(exc).__name__}
+            add("media_qa_soft", True, f"skipped:{type(exc).__name__}")
+
     next_steps: list[str] = []
     if not ready:
         next_steps.append("Fix failed hard checks (mp4 / pack / ALLOW) before shipping.")
     else:
         next_steps.append("Local ship: python -m content_engine finish <mp4> --pack <pack>")
+        if media_qa_soft and media_qa_soft.get("ok_soft") is False:
+            next_steps.append(
+                "Soft Media QA flags — inspect: python -m content_engine media-qa <mp4>"
+            )
         if pubs["tiktok"]["ready"] and mp4 and pack_path:
             next_steps.append("TikTok: python -m content_engine publish inbox")
             if nxt.get("live_allowed_now"):
@@ -164,6 +195,7 @@ def check_ready(
         "ready": ready,
         "honesty": "ready = local ALLOW artifacts present — not a growth or publish claim.",
         "checks": checks,
+        "media_qa_soft": media_qa_soft,
         "publish": {
             "tiktok_ready": pubs["tiktok"]["ready"],
             "youtube_ready": pubs["youtube"]["ready"],

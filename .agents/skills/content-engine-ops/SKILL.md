@@ -7,7 +7,7 @@ license: MIT
 compatibility: Local laptop; sibling of dup-lab. Keys optional and late.
 metadata:
   author: dup-labs
-  version: "0.1.10"
+  version: "0.1.12"
   product: dup-content-engine
 ---
 
@@ -21,28 +21,31 @@ metadata:
 
 ## Steps
 
-1. `python -m content_engine doctor`
-2. Plan: `python -m content_engine calendar topics.example.txt`
-3. Today: `python -m content_engine day topics.example.txt --out out/series`
+1. `python -m content_engine doctor --fix-hints`
+2. First openable short: `python -m content_engine quickstart --offline-tts`
+3. Local fixtures / looks (not CapCut): `templates` · `looks`
+4. Plan: `python -m content_engine plan --horizon day topics.example.txt`
+5. Today: `python -m content_engine day topics.example.txt --out out/series`
    - RU: `day topics.ru.example.txt --language ru`
-   - or scripts only: add `--scripts-only`
-   - On ALLOW: auto `finish` → copy + ship zip (no auto-post)
-4b. Checklist: `python -m content_engine ready --out out/demo`
-4. Inspect `out/series/*/AB_REPORT.html` and `verified_pack_*.json`
-5. Copy + ship (no keys): `copy --pack …` then `bundle <mp4> --pack … --with-copy`
-6. Optional polish: `normalize <mp4>`; caption look in `configs/brand.toml` `[captions].style`
-7. Ops digest: `status`
+   - On ALLOW: auto `finish` → copy + ship zip (no auto-post; soft Media QA in finish)
+6. Checklist: `python -m content_engine ready --out out/demo`
+7. Ops digest: `status` (includes soft `publish next` countdown)
 8. Queue: drop scripts in `inbox/` → `python -m content_engine inbox`
-9. Chapters paste: `chapters --script …` or `--srt …`
-10. Export for manual upload: `python -m content_engine export <mp4> --pack <pack>`
-11. Publish: `python -m content_engine publish status` then `tiktok <mp4> --pack … --mode inbox --dry-run` (live upload = omit `--dry-run`; YT/IG when secrets present)
+9. Export: `python -m content_engine export <mp4> --pack <pack>`
+10. TikTok inbox product path (входящие, не лента):
+    - `publish probe` → `publish preflight` → `publish next`
+    - dry-run: `publish inbox`
+    - live only when preflight ok **and** user said «залей»: `publish inbox --live`
+11. Ops UI (RU/EN/ES/PT/DE): `python -m content_engine serve`
 
 ## Refuse
 
 - Inventing views or virality from hook scores
 - Cookie bots / donor scrapes
+- CapCut cloud template marketplace / stock beauty zoo as default
 - Equating demo ALLOW with growth
+- Silent auto-publish
 
 ## Honesty
 
-Hook score = heuristic. ALLOW = media/policy gate. Publish still needs your keys + manual or official API.
+Hook score = heuristic. ALLOW = media/policy gate. Finish Media QA = soft structural. Publish still needs your keys + explicit live.

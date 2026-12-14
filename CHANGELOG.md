@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.75 — 2026-12-14
+
+- `finish` soft Media QA summary (`media_qa_soft` — does not flip ok)
+- `ready` soft Media QA when mp4 >250KB (does not flip ready)
+- `/api/looks` + `/api/media-qa` + overview looks strip + Media QA button; skill/GAP_SCAN + 5 langs
+- Docs: refresh `docs/console` RU/EN screenshots (5 langs + Media QA); START_HERE pointers
+- Tests: **163 passed** (local suite, 2026-12-14)
+
 ## 0.1.74 — 2026-12-14
 
 - Ops console languages: RU/EN/ES/PT/DE (same five as ProofPack / BlackBox)

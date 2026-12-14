@@ -44,8 +44,10 @@ CapCut · Opus Clip · Descript · ElevenLabs · InVideo · HeyGen · Remotion �
 | Media QA silence/black/freeze/contact | shipped (soft) | `media_qa.py` + freezedetect + contact sheet |
 | Edge word-boundary captions | shipped | `caption_words` + `caption_timing` (`tts_declared`/`audio_window_ok`) |
 | Local assets inventory | shipped | CLI `assets` + `.license.json` |
-| CapCut-class templates / stock beauty | partial | `templates` + `looks` (eq presets); stock zoo still refuse |
-| Full non-engineer WebUI polish | partial | console + publish next card; not CapCut |
+| CapCut-class templates / stock beauty | partial | `templates` + `looks` + `/api/looks`; stock zoo still refuse |
+| Full non-engineer WebUI polish | partial | console 5 langs + publish next + looks strip; not CapCut |
+| Finish soft Media QA | shipped | `finish` / `ready` `media_qa_soft` (does not flip ok) |
+| Media QA API | shipped | CLI `media-qa` + POST `/api/media-qa` |
 | Whisper labeled captions | shipped (opt-in) | `captions-asr` CLI |
 | verify-bundle SHA256SUMS | shipped | `verify-bundle` + ship `SHA256SUMS` |
 | LUFS / true-peak soft QA | shipped | ebur128 in `media_qa` |

@@ -142,6 +142,14 @@ class OpsHandler(BaseHTTPRequestHandler):
                             "get": {"summary": "Local fixture templates (not CapCut)"},
                             "post": {"summary": "List or copy template to inbox"},
                         },
+                        "/api/looks": {
+                            "get": {"summary": "Local grade presets (ffmpeg eq — not CapCut LUTs)"}
+                        },
+                        "/api/media-qa": {
+                            "post": {
+                                "summary": "Soft Media QA on mp4 (silence/black/freeze/LUFS)"
+                            }
+                        },
                         "/api/ready": {"post": {"summary": "Ready checklist"}},
                         "/api/export": {"post": {"summary": "Export ALLOW to out/export"}},
                     },
@@ -189,6 +197,12 @@ class OpsHandler(BaseHTTPRequestHandler):
             return
         if path == "/api/templates":
             self._json(200, ops_api.action_templates(None))
+            return
+        if path == "/api/looks":
+            self._json(200, ops_api.action_looks())
+            return
+        if path == "/api/media-qa":
+            self._json(405, {"ok": False, "error": "POST with {mp4} required"})
             return
         if path in {"/api/webhook/inbox", "/api/webhook"}:
             self._json(200, ops_api.webhook_inbox_help())
@@ -317,6 +331,9 @@ class OpsHandler(BaseHTTPRequestHandler):
                 return
             if path == "/api/templates":
                 self._json(200, ops_api.action_templates(body if body else None))
+                return
+            if path == "/api/media-qa":
+                self._json(200, ops_api.action_media_qa(body if body else None))
                 return
             if path == "/api/publish/inbox":
                 self._json(200, ops_api.action_publish_inbox(body if body else None))

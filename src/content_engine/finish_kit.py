@@ -81,7 +81,30 @@ def finish_allow_run(
         zip_it=True,
     )
     ready = check_ready(mp4=work_mp4, pack_path=pack_path, out_dir=mp4.parent)
+    from content_engine.media_qa import run_media_qa
     from content_engine.publish_preflight import publish_next
+
+    qa_soft: dict[str, Any]
+    try:
+        qa_raw = run_media_qa(work_mp4)
+        qa_soft = {
+            "ok_soft": qa_raw.get("ok"),
+            "warnings": qa_raw.get("warnings") or [],
+            "silence_events": qa_raw.get("silence_events"),
+            "black_events": qa_raw.get("black_events"),
+            "freeze_events": qa_raw.get("freeze_events"),
+            "lufs_integrated": (qa_raw.get("loudness") or {}).get("lufs_integrated"),
+            "true_peak_dbtp": (qa_raw.get("loudness") or {}).get("true_peak_dbtp"),
+            "honesty": "Soft Media QA — structural probes only; not taste/virality; does not flip finish ok.",
+        }
+        if qa_soft["warnings"]:
+            notes.append(f"media_qa_soft_warn={len(qa_soft['warnings'])}")
+    except Exception as exc:  # noqa: BLE001 — soft path never blocks finish
+        qa_soft = {
+            "ok_soft": None,
+            "error": type(exc).__name__,
+            "honesty": "Media QA soft skip — finish still local-only.",
+        }
 
     nxt = (ready.get("publish") or {}).get("next") or publish_next(probe=False)
     next_pub: list[str] = []
@@ -126,6 +149,7 @@ def finish_allow_run(
         "copy": copy,
         "bundle": bundle,
         "ready": ready,
+        "media_qa_soft": qa_soft,
         "publish_next": {
             "live_allowed_now": nxt.get("live_allowed_now"),
             "hours_remaining": nxt.get("hours_remaining"),

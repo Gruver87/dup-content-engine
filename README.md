@@ -112,7 +112,8 @@ Artifacts land under `out/demo/`:
 | `dup-content bundle video.mp4 --pack …` | ALLOW ship folder/zip (no keys) |
 | `dup-content icon` | Local 1024×1024 brand PNG |
 | `dup-content styles` | List caption presets (`clean`/`boxed`/`bold`) |
-| `dup-content looks` | Local grade presets (`warm`/`cool`/`teal` — not CapCut LUTs) |
+| `dup-content looks` | Local grade presets (`warm`/`cool`/`teal`/`cinematic` — not CapCut LUTs) |
+| `dup-content media-qa video.mp4` | Soft silence/black/freeze/LUFS probes (not taste) |
 | `dup-content templates` | Local fixture scripts (not CapCut cloud packs) |
 | `dup-content normalize video.mp4` | Optional loudnorm polish |
 | `dup-content status` | Local audit/jobs digest (+ publish next soft) |

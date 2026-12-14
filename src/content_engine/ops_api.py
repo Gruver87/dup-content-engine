@@ -275,6 +275,7 @@ def list_inbox() -> dict[str, Any]:
 
 def snapshot() -> dict[str, Any]:
     from content_engine.character_kit import list_character_artifacts
+    from content_engine.montage import list_grade_presets
     from content_engine.publish_preflight import publish_next
     from content_engine.templates_local import list_templates
 
@@ -295,6 +296,7 @@ def snapshot() -> dict[str, Any]:
         "jobs_tail": read_jobs(limit=12),
         "publish_next": nxt,
         "templates": list_templates(),
+        "looks": list_grade_presets(),
         "honesty": st.get("honesty"),
     }
 
@@ -764,6 +766,29 @@ def action_templates(body: dict[str, Any] | None = None) -> dict[str, Any]:
     if tid:
         return copy_template_to_inbox(tid)
     return list_templates()
+
+
+def action_looks() -> dict[str, Any]:
+    from content_engine.montage import list_grade_presets
+
+    return list_grade_presets()
+
+
+def action_media_qa(body: dict[str, Any] | None = None) -> dict[str, Any]:
+    from content_engine.media_qa import run_media_qa
+
+    body = body or {}
+    raw = str(body.get("mp4") or body.get("path") or "").strip()
+    if not raw:
+        return {"ok": False, "error": "mp4 path required"}
+    mp4 = Path(raw)
+    if not mp4.is_file():
+        resolved = resolve_media(raw)
+        if resolved is not None:
+            mp4 = resolved
+    if not mp4.is_file():
+        return {"ok": False, "error": f"mp4 missing: {raw}"}
+    return run_media_qa(mp4)
 
 
 def action_publish_fetch(body: dict[str, Any] | None = None) -> dict[str, Any]:

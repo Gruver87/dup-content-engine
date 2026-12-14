@@ -577,10 +577,13 @@ body {
         <div class="row" style="margin-top:10px">
           <button class="btn ghost" id="btnPubNext" data-i18n="btnPubNext">Refresh next</button>
           <button class="btn ghost" id="btnTplList" data-i18n="btnTplList">Local templates</button>
+          <button class="btn ghost" id="btnMediaQa" data-i18n="btnMediaQa">Media QA</button>
         </div>
         <div class="log" id="tplLog" style="margin-top:10px;max-height:120px"></div>
         <p class="sub" style="margin-top:10px" data-i18n="platMissHint">YT/IG optional — missing keys listed below (presence only).</p>
         <div class="log" id="platMissLog" style="margin-top:6px;max-height:100px"></div>
+        <p class="sub" style="margin-top:10px" data-i18n="looksHint">Local looks — ffmpeg eq presets (not CapCut LUT marketplace).</p>
+        <div class="log" id="looksLog" style="margin-top:6px;max-height:80px"></div>
       </div>
       <div class="grid metrics" id="metrics"></div>
       <div class="grid two" style="margin-top:14px">
@@ -1416,7 +1419,8 @@ const I18N = {
     pubNextTitle: "TikTok inbox · следующий live",
     pubNextHint: "Countdown min_gap — входящие, не лента.",
     platMissHint: "YT/IG опционально — missing keys (только presence).",
-    btnPubNext: "Обновить next", btnTplList: "Локальные шаблоны",
+    looksHint: "Локальные looks — ffmpeg eq (не CapCut LUT marketplace).",
+    btnPubNext: "Обновить next", btnTplList: "Локальные шаблоны", btnMediaQa: "Media QA",
     pathsTitle: "Пути / папки",
     openRoot: "Корень пакета", openInbox: "Inbox", openMontage: "Montage",
     refreshDoctor: "Обновить doctor", copyDoctor: "Копировать doctor",
@@ -1585,7 +1589,8 @@ const I18N = {
     pubNextTitle: "TikTok inbox · next live",
     pubNextHint: "min_gap countdown — inbox, not feed.",
     platMissHint: "YT/IG optional — missing keys listed (presence only).",
-    btnPubNext: "Refresh next", btnTplList: "Local templates",
+    looksHint: "Local looks — ffmpeg eq presets (not CapCut LUT marketplace).",
+    btnPubNext: "Refresh next", btnTplList: "Local templates", btnMediaQa: "Media QA",
     pathsTitle: "Paths / folders",
     openRoot: "Package root", openInbox: "Inbox", openMontage: "Montage",
     refreshDoctor: "Refresh doctor", copyDoctor: "Copy doctor",
@@ -1722,6 +1727,7 @@ const I18N = {
   },
   es: {
   brandSub: "Ops Console · local",
+    looksHint: "Looks locales — ffmpeg eq (no CapCut LUT marketplace).",
   sideHint: "Idea → script → render → cola → ship. ALLOW ≠ vistas.",
   navOverview: "Resumen",
   navStudio: "Estudio",
@@ -1789,6 +1795,7 @@ const I18N = {
   platMissHint: "YT/IG opcionales — claves faltantes (solo presencia).",
   btnPubNext: "Actualizar next",
   btnTplList: "Plantillas locales",
+    btnMediaQa: "Media QA",
   pathsTitle: "Rutas / carpetas",
   openRoot: "Raíz del paquete",
   openInbox: "Inbox",
@@ -2113,6 +2120,7 @@ const I18N = {
   },
   pt: {
   brandSub: "Ops Console · local",
+    looksHint: "Looks locais — ffmpeg eq (nao CapCut LUT marketplace).",
   sideHint: "Idea → script → render → fila → ship. ALLOW ≠ views.",
   navOverview: "Visão geral",
   navStudio: "Estúdio",
@@ -2180,6 +2188,7 @@ const I18N = {
   platMissHint: "YT/IG opcionais — chaves ausentes (só presença).",
   btnPubNext: "Atualizar next",
   btnTplList: "Templates locais",
+    btnMediaQa: "Media QA",
   pathsTitle: "Caminhos / pastas",
   openRoot: "Raiz do pacote",
   openInbox: "Inbox",
@@ -2504,6 +2513,7 @@ const I18N = {
   },
   de: {
   brandSub: "Ops Console · lokal",
+    looksHint: "Lokale Looks — ffmpeg eq (kein CapCut LUT-Markt).",
   sideHint: "Idee → Skript → Render → Queue → Ship. ALLOW ≠ Views.",
   navOverview: "Übersicht",
   navStudio: "Studio",
@@ -3005,9 +3015,11 @@ async function api(path, opts) {
   return j;
 }
 
+let LAST_PREVIEW_REL = "";
 function mediaUrl(rel) { return "/api/media?path=" + encodeURIComponent(rel); }
 function setPreview(rel, meta) {
   if (!rel) return;
+  LAST_PREVIEW_REL = rel;
   $("preview").src = mediaUrl(rel);
   $("previewMeta").textContent = meta || rel;
 }
@@ -3068,6 +3080,11 @@ function renderMetrics(s) {
       `Instagram ready=${!!pub.instagram_ready}` + (ig.length ? ` missing: ${ig.join(", ")}` : " (HTTPS video_url for live)"),
     ];
     pm.textContent = lines.join("\n");
+  }
+  const lk = $("looksLog");
+  if (lk && s.looks) {
+    const ids = Object.keys(s.looks.presets || {});
+    lk.textContent = `${ids.length} presets: ${ids.join(", ")}\n${s.looks.honesty || ""}`;
   }
   loadScheduleIntoUi();
 }
@@ -4594,6 +4611,19 @@ if (btl) btl.onclick = async () => {
   const tl = $("tplLog");
   if (tl) tl.textContent = JSON.stringify(r, null, 2);
   toast(`${r.count || 0} templates`);
+};
+const bmq=$("btnMediaQa");
+if (bmq) bmq.onclick = async () => {
+  if (!LAST_PREVIEW_REL) { toast("no preview mp4"); return; }
+  const r = await api("/api/media-qa", {
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({ mp4: LAST_PREVIEW_REL }),
+  });
+  const lk = $("looksLog");
+  if (lk) lk.textContent = `Media QA soft · ok=${r.ok}\nwarnings=${(r.warnings||[]).length}\n` +
+    `silence=${r.silence_events} black=${r.black_events} freeze=${r.freeze_events}\n` +
+    (r.note || r.error || "");
+  toast(r.ok ? "media-qa soft ok" : (r.error || "media-qa soft flags"));
 };
 const tp=$("btnTiktokProbe");
 if (tp) tp.onclick = async () => {

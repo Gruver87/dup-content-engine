@@ -105,7 +105,11 @@ def doctor_with_hints(info: dict[str, Any]) -> dict[str, Any]:
             "or looks --apply video.mp4 --preset cinematic"
         )
     hints.append(
-        "Ops UI: python -m content_engine serve   # alias of console"
+        "Structural Media QA (soft): python -m content_engine media-qa <mp4> "
+        "— silence/black/freeze/LUFS; not taste/virality"
+    )
+    hints.append(
+        "Ops UI (RU/EN/ES/PT/DE): python -m content_engine serve   # alias of console"
     )
     out = dict(info)
     out["fix_hints"] = hints
