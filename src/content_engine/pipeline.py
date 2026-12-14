@@ -21,7 +21,7 @@ from content_engine.brand import (
 from content_engine.caption_burn import caption_all_clips
 from content_engine.gate import evaluate_gate, write_verified_pack
 from content_engine.hook_score import score_script
-from content_engine.models import RunReport, SceneTiming, Script
+from content_engine.models import GateResult, RunReport, SceneTiming, Script
 from content_engine.policy import load_policy
 from content_engine.render import concat_audio, mux_final
 from content_engine.srt_builder import build_srt
@@ -60,6 +60,8 @@ def run_pipeline(
     brand_path: Path | None = None,
     allow_network_tts: bool = True,
     keep_workspace: bool = False,
+    align_captions: bool = False,
+    align_model_size: str = "base",
 ) -> RunReport:
     policy = load_policy(policy_path or DEFAULT_POLICY)
     brand = load_brand(brand_path or DEFAULT_BRAND)
@@ -97,9 +99,28 @@ def run_pipeline(
     notes: list[str] = []
     timings: list[SceneTiming] = []
     licenses: list[AssetLicense] = []
+    word_tracks: dict[str, list[dict[str, Any]]] = {}
+    captions_cfg_pre = (brand.get("captions") or {})
+    want_word_cues = bool(captions_cfg_pre.get("word_cues", True))
+
+    local_media = []
+    if assets_dir.is_dir():
+        local_media = [
+            p
+            for p in assets_dir.rglob("*")
+            if p.suffix.lower() in {".mp4", ".mov", ".webm", ".jpg", ".jpeg", ".png", ".webp"}
+        ]
+    if not local_media:
+        notes.append(
+            "visuals_warn=no_local_assets — add files under assets/ before expecting "
+            "stock-quality b-roll; chain may use synthetic/pollinations"
+        )
 
     hook = score_script(script)
-    notes.append(f"hook_score={hook.get('score')} ({hook.get('label')})")
+    notes.append(
+        f"hook_score={hook.get('score')} ({hook.get('label')}) "
+        f"heuristic=uncalibrated"
+    )
 
     default_voice = resolve_voice(script.language, voice_cfg)
     base_rate = str(voice_cfg.get("rate") or "+0%")
@@ -107,7 +128,9 @@ def run_pipeline(
     tts_modes: list[str] = []
     emotion_notes: list[str] = []
     show_speaker = bool((brand.get("captions") or {}).get("speaker_labels", True))
-    for scene in script.scenes:
+    from content_engine.visuals_pollinations import VisualGateRefuse
+
+    for scene_index, scene in enumerate(script.scenes):
         spoken_txt, caption_txt = spoken_and_caption(
             scene.text,
             speaker=scene.speaker,
@@ -138,7 +161,7 @@ def run_pipeline(
                 f"{scene.id}:{pros.emotion}/{pros.reason}"
                 f"@{scene_voice.split('-')[-1] if '-' in scene_voice else scene_voice}"
             )
-        dur, tts_mode = synthesize_scene(
+        dur, tts_mode, words = synthesize_scene(
             spoken_txt,
             audio,
             voice=scene_voice,
@@ -149,8 +172,18 @@ def run_pipeline(
             provider=tts_provider if allow_network_tts else "offline",
             language=script.language,
             prosody=pros,
+            collect_word_boundaries=want_word_cues and allow_network_tts,
         )
         tts_modes.append(tts_mode)
+        if words:
+            from content_engine.caption_timing import annotate_edge_words
+
+            ann = annotate_edge_words(words, scene_duration_sec=float(dur))
+            word_tracks[scene.id] = ann["words"]
+            notes.append(
+                f"caption_timing[{scene.id}]={ann['timing_summary']}"
+                f" drift={ann.get('drift_sec')}"
+            )
         if voice_reason != "narrator":
             notes.append(f"voice[{scene.id}]={scene_voice} ({voice_reason})")
         clip = work / "clips" / f"{scene.id}.mp4"
@@ -176,24 +209,58 @@ def run_pipeline(
             visual_style=script.visual_style,
             tags=script.tags,
         )
-        _, lic = make_scene_clip(
-            clip,
-            duration_sec=dur,
-            width=width,
-            height=height,
-            fps=fps,
-            visual_query=scene.visual_query,
-            provider=provider,
-            assets_dir=assets_dir if assets_dir.is_dir() else None,
-            character_style=style_key,
-            speaker=scene.speaker,
-            emotion=scene.emotion,
-            gender=scene.gender,
-            use_character=use_char,
-            dialogue_text=spoken_txt,
-        )
+        try:
+            _, lic = make_scene_clip(
+                clip,
+                duration_sec=dur,
+                width=width,
+                height=height,
+                fps=fps,
+                visual_query=scene.visual_query,
+                provider=provider,
+                assets_dir=assets_dir if assets_dir.is_dir() else None,
+                character_style=style_key,
+                speaker=scene.speaker,
+                emotion=scene.emotion,
+                gender=scene.gender,
+                use_character=use_char,
+                dialogue_text=spoken_txt,
+                visual_type=scene.visual_type,
+                scene_index=scene_index,
+                allow_network=allow_network_tts,
+            )
+        except VisualGateRefuse as exc:
+            notes.append(f"GATE_REFUSE visuals[{scene.id}]: {exc}")
+            gate = GateResult(
+                ok=False,
+                allowed=False,
+                checks=[
+                    {
+                        "name": "visuals_gate",
+                        "ok": False,
+                        "hard": True,
+                        "detail": str(exc),
+                    }
+                ],
+                detail=str(exc),
+            )
+            report = RunReport(
+                run_id=run_id,
+                ok=False,
+                output_mp4=None,
+                pack_path=None,
+                gate=gate,
+                timings=timings,
+                notes=notes,
+            )
+            (out_dir / f"{run_id}.report.json").write_text(
+                json.dumps(report.to_dict(), indent=2) + "\n", encoding="utf-8"
+            )
+            return report
         if use_char:
             notes.append(f"character[{scene.id}]={style_key}")
+        if lic.provider in {"pollinations", "manim"}:
+            notes.append(f"visuals[{scene.id}]={lic.provider}")
         licenses.append(lic)
         timings.append(
             SceneTiming(
@@ -240,14 +307,63 @@ def run_pipeline(
         script_data=raw_script,
     )
     caption_style = str(cap_style.get("label") or "boxed")
-    captions = build_ass(
-        script.scenes,
-        timings,
-        work / "captions.ass",
-        width=width,
-        height=height,
-        style_name=caption_style,
-    )
+    want_align = bool(align_captions or cap_cfg.get("align_captions"))
+    align_report: dict[str, Any] | None = None
+    if want_align and word_tracks:
+        from content_engine.caption_align import verify_edge_words_against_audio
+
+        align_report = {"scenes": {}, "ok_any": False}
+        audio_by_id = {t.id: Path(t.audio_path) for t in timings if t.audio_path}
+        for sid, words in list(word_tracks.items()):
+            audio = audio_by_id.get(sid)
+            if audio is None or not audio.is_file():
+                align_report["scenes"][sid] = {"ok": False, "timing_summary": "no_audio"}
+                continue
+            res = verify_edge_words_against_audio(
+                words,
+                audio,
+                language=script.language,
+                model_size=align_model_size,
+            )
+            word_tracks[sid] = res.get("words") or words
+            align_report["scenes"][sid] = {
+                "ok": bool(res.get("ok")),
+                "timing_summary": res.get("timing_summary"),
+                "match_ratio": res.get("match_ratio"),
+                "median_drift_sec": res.get("median_drift_sec"),
+            }
+            if res.get("ok"):
+                align_report["ok_any"] = True
+            notes.append(
+                f"caption_align[{sid}]={res.get('timing_summary')}"
+                f" ratio={res.get('match_ratio')} drift={res.get('median_drift_sec')}"
+            )
+        (out_dir / f"{run_id}.caption_align.json").write_text(
+            json.dumps(align_report, indent=2) + "\n", encoding="utf-8"
+        )
+    if word_tracks:
+        from content_engine.caption_words import build_ass_from_words
+
+        captions = build_ass_from_words(
+            script.scenes,
+            timings,
+            word_tracks,
+            work / "captions.ass",
+            width=width,
+            height=height,
+            style_name=caption_style,
+        )
+        notes.append(f"captions=edge_word_cues scenes={len(word_tracks)}")
+    else:
+        captions = build_ass(
+            script.scenes,
+            timings,
+            work / "captions.ass",
+            width=width,
+            height=height,
+            style_name=caption_style,
+        )
+        notes.append("captions=scene_window (no Edge word boundaries)")
     timings, cap_notes = caption_all_clips(
         script.scenes,
         timings,
@@ -422,6 +538,28 @@ def run_pipeline(
         voice_duration_sec=voice_dur,
         audit_path=audit,
     )
+    media_qa_report: dict[str, Any] | None = None
+    try:
+        from content_engine.media_qa import run_media_qa
+
+        sheet = out_dir / f"{run_id}.contact_sheet.jpg"
+        media_qa_report = run_media_qa(
+            final_mp4,
+            expected_duration_sec=float(voice_dur) if voice_dur else None,
+            contact_sheet_path=sheet,
+        )
+        (out_dir / f"{run_id}.media_qa.json").write_text(
+            json.dumps(media_qa_report, indent=2) + "\n", encoding="utf-8"
+        )
+        notes.append(
+            f"media_qa=silence:{media_qa_report.get('silence_events')}"
+            f"/black:{media_qa_report.get('black_events')}"
+            f"/freeze:{media_qa_report.get('freeze_events')}"
+            f" ok={media_qa_report.get('ok')}"
+        )
+    except Exception as exc:  # noqa: BLE001
+        notes.append(f"media_qa_skip:{type(exc).__name__}")
+
     pack_path = None
     if gate.allowed:
         pack_path = str(
@@ -437,6 +575,33 @@ def run_pipeline(
                     "brand": (brand.get("brand") or {}).get("name"),
                     "srt": str(srt_path),
                     "thumbnail": str(thumb_path) if thumb_path else None,
+                    "media_qa": media_qa_report,
+                    "caption_words": {
+                        "scenes_with_edge_words": len(word_tracks),
+                        "timing_kinds": sorted(
+                            {
+                                str(w.get("timing_kind") or "tts_declared")
+                                for track in word_tracks.values()
+                                for w in track
+                            }
+                        ),
+                        "align": align_report,
+                        "honesty": (
+                            "tts_declared = Edge WordBoundary; audio_window_ok = "
+                            "cues fit scene duration; audio_verified = Edge↔ASR "
+                            "forced-align only (opt-in --align-captions / [whisper]) "
+                            "— not CapCut"
+                        ),
+                    },
+                    "visuals": {
+                        "configured_provider": provider,
+                        "source_chain": list(
+                            dict.fromkeys(
+                                [*(lic.provider for lic in licenses), provider]
+                            )
+                        ),
+                        "used": [lic.provider for lic in licenses],
+                    },
                 },
             )
         )

@@ -1,5 +1,140 @@
 # Changelog
 
+## 0.1.73 — 2026-12-14
+
+- Docs: live ops console screenshots RU/EN (`docs/console/`) + `docs/CONSOLE.md`
+- `ready` / doctor / `status` wire `publish next` countdown + YT/IG optional hints
+- `publish status`: youtube/instagram `missing[]`, `credentials_present`, HTTPS note
+- `looks` CLI — local grade presets (ffmpeg eq; not CapCut LUT marketplace)
+- OpenAPI: `/api/publish/preflight|next` + `/api/templates`
+- Console overview: YT/IG missing strip; finish COPY notes publish next
+- `looks` presets: +`contrast` / +`fade`; doctor + START_HERE pointers
+- Studio COLOR_GRADES: +`teal` / +`fade`; console grade selects + honesty tplHint
+- `looks` + montage: `cinematic` (eq+vignette); templates `refuse[]` CapCut cloud
+- PUBLISH.md + README: inbox product path + `publish next` / `templates` / `looks`
+- Tests: **158 passed** (local suite, 2026-12-14)
+
+## 0.1.72 — 2026-12-14
+
+- `publish next` — hours until live inbox allowed (min_gap countdown)
+- `templates` — local fixture list / `--to-inbox` (not CapCut cloud packs)
+- Ops snapshot + overview: publish next card + templates strip
+
+## 0.1.71 — 2026-12-14
+
+- Dry-run no longer clobbers live `last_publish.json` → writes `last_dry_run.json`
+- `publish restore-live` repairs pointer from history
+- `ready` soft `publish_preflight_soft` + clearer next steps when min_gap blocks
+- Ship README documents inbox API path (входящие)
+
+## 0.1.70 — 2026-12-14
+
+- `publish preflight` — daily_cap + min_gap_hours + inbox_ready before `--live`
+- Live `publish inbox` refuses when preflight fails (`--skip-preflight` escape)
+- Console: Preflight button + last evidence panel on Publish tab
+- `out/publish/README.txt` evidence folder guide
+
+## 0.1.69 — 2026-12-14
+
+- Live TikTok inbox upload auto-polls `status/fetch` once → evidence
+- `status` includes `publish.last`; finish writes `COPY.txt` beside mp4 + `next_publish`
+- OpenAPI lists `/api/publish/*`; doctor hints for inbox/last/fetch
+- GAP_SCAN: TikTok keys section updated (YT/IG still optional)
+
+## 0.1.68 — 2026-12-14
+
+- `out/publish/last_publish.json` + history after TikTok inbox (no secrets)
+- Ops API: `/api/publish/probe|inbox|fetch|last` — console Probe / dry-run / live / status
+- CLI: `publish last`, `publish fetch` without id uses last evidence
+- Live inbox still requires explicit `--live` / confirm in console
+
+## 0.1.67 — 2026-12-14
+
+- `tiktok-status` / `publish fetch <publish_id>` — official status/fetch poll
+- `publish inbox` — latest ALLOW under `out/` → TikTok inbox (dry-run; `--live` for real)
+- Empty `--caption` → soft COPY from pack for TikTok paste/inbox metadata
+- Product path remains inbox/входящие (not feed)
+
+## 0.1.66 — 2026-12-14
+
+- TikTok **product path = inbox/входящие** (not feed): CLI/docs/probe honesty
+- `tiktok-refresh` reports `scopes` / `has_video_upload` / `has_video_publish`
+- `publish probe`: creator_info 401 + `video.upload` → still `inbox_ready=true`
+- Refuse implying лента without `video.publish` + app audit
+
+## 0.1.65 — 2026-12-14
+
+- **Publish readiness** (TikTok keys already in Credential Manager on this machine):
+  - `publish status` — booleans only (tiktok/youtube/instagram)
+  - `publish probe` / `publish status --probe` — TikTok `creator_info` (no upload)
+  - `publish tiktok` alias of `tiktok` CLI
+  - `status` / `doctor --fix-hints` / `ready` include publish next-steps
+- No silent auto-post. Live upload still needs explicit `tiktok` without `--dry-run`.
+
+## 0.1.64 — 2026-12-14
+
+- **Wave 5** forced-align captions (honest `audio_verified`):
+  - `caption_align.align_edge_to_asr` — Edge↔ASR sequential match; upgrade only when
+    median |drift| ≤ 80ms and match_ratio ≥ 0.70
+  - CLI `captions-align`; `run --align-captions` (needs `[whisper]`); brand `captions.align_captions`
+  - Never claims `audio_verified` from Edge window alone or when Whisper missing
+  - Doctor: whisper/align fix-hints; montage watermark `fontfile=` (Windows fontconfig)
+- Not CapCut / not virality.
+
+## 0.1.63 — 2026-12-14
+
+- **Wave 4** maximize Media QA + caption honesty + local BGM:
+  - Media QA: ffmpeg **freezedetect** (soft; `freeze_ok_soft` / findings kind=`freeze`)
+  - Contact sheet + stream probe + soft **duration_drift** (`{run}.contact_sheet.jpg`)
+  - Edge word cues: `caption_timing.annotate_edge_words` → `tts_declared` | `audio_window_ok`
+    (never claims forced-align `audio_verified`)
+  - `bgm --ensure-cc0` → procedural CC0 soft bed + `.license.json` under `assets/music`
+- Not virality / not CapCut / not AI-video zoo.
+
+## 0.1.62 — 2026-12-14
+
+- **Wave 3** (DeepSeek + Qwen4-Max + principal) — maximize evidence path:
+  - `captions-asr` — opt-in Whisper words labeled `asr_estimated` (`pip install '.[whisper]'`)
+  - Media QA denser: ebur128 **LUFS / LRA / true-peak** soft warnings
+  - `verify-bundle` offline SHA256SUMS check; ship kits write `SHA256SUMS`
+  - `bgm` local music inventory (soft; no auto-vibe / no scrape)
+- Deliberation: `docs/deliberation/*_content_engine_wave3_2026-12-14.md`
+- Refuse: CapCut UI, AI-video zoo, auto-post, hard-fail unlicensed.
+
+## 0.1.61 — 2026-12-14
+
+- **Wave 2** (real DeepSeek + Qwen4-Max Token Plan + principal):
+  - **Media QA** silence/black probes (`media-qa` CLI, soft gate checks, `{run}.media_qa.json`)
+  - **Edge word-boundary captions** → ASS cues when online TTS (honesty: provider-declared, not CapCut/Whisper)
+  - **`assets` inventory** + optional `.license.json` sidecars (unknown stays unknown — no hard refuse)
+  - policy `[media_qa]`; refuse AI-video zoo / CapCut clone / hard unlicensed brick
+- Deliberation: `docs/deliberation/*_content_engine_wave2_2026-12-14.md`
+- Not virality/PASS.
+
+## 0.1.60 — 2026-12-14
+
+- **Product audit P0/P1 follow-up** (DeepSeek + Ollama Qwen + principal triple):
+  - `quickstart` → `out/quickstart/` mp4 + `manifest.json` + honest `README.txt`
+  - Gate honesty: `scope=structural_only`, `not_a_verdict_on`, CLI check= lines
+  - `plan --horizon day|week|series|calendar`; batch/day/series/calendar/teaser deprecated aliases
+  - `clip --mode teaser|excerpt`; `score` + packs mark **uncalibrated**
+  - `serve` alias of `console`; `/api/openapi.json`; avatar/MCP labeled experimental
+  - `run --rewrite-if-score-below N`; `doctor --fix-hints`; pack `visuals.source_chain`
+  - `docs/GAP_SCAN.md` honest status table (no “largely shipped”)
+- Deliberation: `docs/deliberation/*_content_engine_product_audit_2026-12-14.md`
+- Not a virality/PASS claim.
+
+## 0.1.59 — 2026-12-14
+
+- **Pollinations Classic** visuals (`visuals.provider=pollinations` or scene `visual_type`)
+  → still download + FFmpeg Ken Burns; no API key; rate-limit/offline → GATE REFUSE.
+- **`auto` chain**: pexels → pixabay → pollinations → synthetic (stock keys optional).
+- **Optional Manim** (`pip install 'dup-content-engine[manim]'`); explicit
+  `visual_type=manim` without install → GATE REFUSE (no silent substitute).
+- Doctor reports `visuals_provider`, Pollinations reachability, Manim status.
+- Tests: `tests/test_visuals_pollinations_manim.py` (mocked HTTP + Manim refuse).
+- Not a quality/PASS claim; Classic endpoint may cap resolution / show wordmark.
+
 ## 0.1.58 — 2026-12-13
 
 - **MCP TDQS Presenter-style** docstrings (Call first / Not X sibling routing) on

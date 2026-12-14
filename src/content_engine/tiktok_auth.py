@@ -81,6 +81,11 @@ def refresh_access_token(
 
     new_refresh = body.get("refresh_token") or refresh
     expires_in = body.get("expires_in")
+    # Scope string from TikTok (e.g. "user.info.basic,video.upload") — never a secret
+    scope_raw = body.get("scope") if isinstance(body, dict) else None
+    scopes = []
+    if isinstance(scope_raw, str) and scope_raw.strip():
+        scopes = [s.strip() for s in scope_raw.replace(" ", "").split(",") if s.strip()]
     persisted_to: list[str] = []
     if persist:
         # TikTok rotates the refresh token on every refresh: write it to the single shared store,
@@ -96,11 +101,18 @@ def refresh_access_token(
         "access_token_len": len(str(token)),
         "access_token_last4": last4,
         "expires_in": expires_in,
+        "scope": scope_raw,
+        "scopes": scopes,
+        "has_video_upload": "video.upload" in scopes,
+        "has_video_publish": "video.publish" in scopes,
         "refresh_rotated": str(new_refresh) != refresh,
         "persisted": persist,
         "persisted_to": persisted_to,
         "env": str(dest),
-        "note": "Official refresh only — not a cookie/session bot.",
+        "note": (
+            "Official refresh only — not a cookie/session bot. "
+            "Inbox draft needs video.upload; feed/direct needs video.publish + app audit."
+        ),
     }
 
 

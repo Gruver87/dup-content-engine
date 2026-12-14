@@ -10,7 +10,11 @@
 
 Industrial shape, beginner entry: one install, one `demo`, one evidence folder. No GPU required. System FFmpeg optional (`imageio-ffmpeg` ships a binary). TikTok = **file export + manual upload** (no cookie bots, no donor scrape).
 
-**Beginner?** → [`docs/START_HERE.md`](docs/START_HERE.md)
+**Beginner?** → [`docs/START_HERE.md`](docs/START_HERE.md) · Console → [`docs/CONSOLE.md`](docs/CONSOLE.md)
+
+| Русский | English |
+|---------|---------|
+| ![пульт RU](docs/console/console-ru.png) | ![console EN](docs/console/console-en.png) |
 
 > Demo `ALLOW` ≠ audience growth. A green gate means the file passed policy checks — not that it will go viral.
 
@@ -40,14 +44,21 @@ script.json ──► TTS ──► scene clips ──► FFmpeg mux
 
 ```bash
 python -m pip install -e ".[dev]"
-python -m content_engine doctor
-# Local ops console (browser control room — studio / inbox / ship):
-python -m content_engine console
-python -m content_engine demo --out out/demo
-# Spoken voice (edge-tts) + captions from the same scene text:
-# python -m content_engine demo --out out/demo
-# CI / no network — tone bed instead of speech:
+python -m content_engine doctor --fix-hints
+# First openable short + honest README (preferred first run):
+python -m content_engine quickstart --topic "your topic" --offline-tts
+# Local ops console / WebUI + HTTP API (alias: serve):
+python -m content_engine serve
 python -m content_engine demo --out out/demo --offline-tts
+# Planner (day|week|series|calendar) — prefer over batch/day/series:
+# python -m content_engine plan --horizon day topics.txt
+# Evidence / QA:
+# python -m content_engine media-qa out/quickstart/*.mp4
+# python -m content_engine verify-bundle out/ship/<folder>
+# python -m content_engine captions-asr clip.mp4 --out out/captions_asr  # needs [whisper]
+# python -m content_engine captions-align scene.mp3 --edge-words words.json  # audio_verified opt-in
+# python -m content_engine run script.json --align-captions  # needs [whisper]
+# python -m content_engine assets && python -m content_engine bgm --ensure-cc0
 ```
 
 Windows verify:
@@ -101,12 +112,17 @@ Artifacts land under `out/demo/`:
 | `dup-content bundle video.mp4 --pack …` | ALLOW ship folder/zip (no keys) |
 | `dup-content icon` | Local 1024×1024 brand PNG |
 | `dup-content styles` | List caption presets (`clean`/`boxed`/`bold`) |
+| `dup-content looks` | Local grade presets (`warm`/`cool`/`teal` — not CapCut LUTs) |
+| `dup-content templates` | Local fixture scripts (not CapCut cloud packs) |
 | `dup-content normalize video.mp4` | Optional loudnorm polish |
-| `dup-content status` | Local audit/jobs digest |
+| `dup-content status` | Local audit/jobs digest (+ publish next soft) |
 | `dup-content chapters --script …` | Paste-ready YT chapter marks |
 | `dup-content inbox` | Process `inbox/*.json` offline |
 | `dup-content ready --out out/demo` | Checklist: ALLOW artifacts for manual ship |
 | `dup-content finish video.mp4 --pack …` | Copy + ship zip (no auto-post) |
+| `dup-content publish probe` | TikTok inbox_ready (no upload) |
+| `dup-content publish next` | Hours until live inbox allowed |
+| `dup-content publish inbox` | Dry-run TikTok входящие (`--live` only when explicit) |
 | `dup-content day topics.ru.example.txt --language ru` | RU day short + finish kit |
 | `dup-content tiktok-refresh` | Refresh access token via refresh_token |
 | `dup-content ideas --language ru` | Topic ideas (not a virality claim) |
@@ -115,7 +131,9 @@ Artifacts land under `out/demo/`:
 
 `configs/policy.toml` is the publish contract: canvas, duration window, min size, A/V slack, stopwords, daily cap. Edit there — do not hardcode “green” in marketing copy.
 
-Optional stock: set `PEXELS_API_KEY` / `PIXABAY_API_KEY` and `visuals.provider = "auto"` (falls back to synthetic).  
+Optional stock: set `PEXELS_API_KEY` / `PIXABAY_API_KEY` and `visuals.provider = "auto"` (pexels → pixabay → Pollinations → synthetic).  
+`visuals.provider = "pollinations"` — free stills from `image.pollinations.ai` + FFmpeg Ken Burns (no API key; rate-limited; Classic ~768² area). Explicit miss → GATE REFUSE.  
+Per-scene: `"visual_type": "pollinations"` or `"manim"` in the script JSON. Manim is optional (`pip install 'dup-content-engine[manim]'`); missing Manim on explicit `visual_type=manim` → GATE REFUSE (no silent swap).  
 Local B-roll: drop files in `assets/` and record them in `assets/licenses.json`.  
 TTS providers: `edge` (default), `elevenlabs`, `azure` via env — see `.env.example`.
 

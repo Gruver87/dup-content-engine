@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dup-content-engine"
-version = "0.1.58"
-description = "Fail-closed laptop media pipeline: script → TTS → stock/synth visuals → FFmpeg → evidence pack"
+version = "0.1.73"
+description = "Fail-closed laptop media pipeline: script → TTS → stock/synth/pollinations visuals → FFmpeg → evidence pack"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.11"
@@ -40,6 +40,7 @@ voice = []  # ElevenLabs/Azure use httpx + env keys; no extra package required
 whisper = ["faster-whisper>=1.0.0"]
 avatar = []  # HeyGen uses httpx + HEYGEN_API_KEY
 mcp = ["mcp>=1.0.0"]
+manim = ["manim>=0.18.0"]
 
 [project.scripts]
 dup-content = "content_engine.cli:main"

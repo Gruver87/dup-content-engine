@@ -54,6 +54,19 @@ def finish_allow_run(
         brand=brand,
         out_path=copy_out,
     )
+    # Also drop COPY.txt beside the mp4 so ready_check sees copy_optional
+    if copy.get("ok"):
+        beside = mp4.parent / "COPY.txt"
+        caption = str(
+            ((copy.get("platforms") or {}).get("tiktok") or {}).get("caption")
+            or copy.get("caption")
+            or ""
+        )
+        beside.write_text(
+            f"{copy.get('title') or ''}\n\n{caption}\n\n# {copy.get('honesty') or ''}\n",
+            encoding="utf-8",
+        )
+        notes.append(f"copy_beside={beside}")
 
     srt = mp4.with_suffix(".srt")
     thumb = Path(str(mp4).replace(".mp4", ".thumb.jpg"))
@@ -68,11 +81,57 @@ def finish_allow_run(
         zip_it=True,
     )
     ready = check_ready(mp4=work_mp4, pack_path=pack_path, out_dir=mp4.parent)
+    from content_engine.publish_preflight import publish_next
+
+    nxt = (ready.get("publish") or {}).get("next") or publish_next(probe=False)
+    next_pub: list[str] = []
+    if ready.get("ready"):
+        next_pub.append(
+            "TikTok inbox dry-run: python -m content_engine publish inbox"
+        )
+        if nxt.get("live_allowed_now"):
+            next_pub.append(
+                "TikTok inbox live (when you say залей): "
+                "python -m content_engine publish inbox --live"
+            )
+        else:
+            next_pub.append(
+                f"TikTok live wait {nxt.get('hours_remaining')}h — "
+                "python -m content_engine publish next"
+            )
+        yt = (ready.get("publish") or {}).get("youtube_ready")
+        ig = (ready.get("publish") or {}).get("instagram_ready")
+        if not yt:
+            next_pub.append("YouTube optional — keys missing (publish status)")
+        if not ig:
+            next_pub.append("Instagram optional — keys missing (HTTPS video_url)")
+    # Append publish countdown into beside COPY when present
+    if copy.get("ok"):
+        beside = mp4.parent / "COPY.txt"
+        if beside.is_file():
+            beside.write_text(
+                beside.read_text(encoding="utf-8")
+                + "\n# publish next: "
+                + (
+                    "live ok"
+                    if nxt.get("live_allowed_now")
+                    else f"wait {nxt.get('hours_remaining')}h"
+                )
+                + f"\n# {nxt.get('next_cmd') or ''}\n",
+                encoding="utf-8",
+            )
     return {
         "ok": bool(bundle.get("ok") and ready.get("ready")),
         "notes": notes,
         "copy": copy,
         "bundle": bundle,
         "ready": ready,
+        "publish_next": {
+            "live_allowed_now": nxt.get("live_allowed_now"),
+            "hours_remaining": nxt.get("hours_remaining"),
+            "ready_at_utc": nxt.get("ready_at_utc"),
+            "next_cmd": nxt.get("next_cmd"),
+        },
+        "next_publish": next_pub,
         "honesty": "Finish kit is local only — no platform auto-post.",
     }

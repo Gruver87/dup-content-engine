@@ -47,8 +47,12 @@ rate = "+5%"
 emotion = true
 
 [visuals]
-# synthetic | pexels | pixabay | auto (stock then synthetic)
+# synthetic | pexels | pixabay | pollinations | auto
+# auto = pexels → pixabay → pollinations → synthetic (stock keys optional)
 # local files in assets/ always preferred when present
+# Per-scene override: script scene.visual_type = "pollinations" | "manim"
+# Explicit pollinations/manim failures → GATE REFUSE (no silent substitute)
+# Manim is optional: pip install 'dup-content-engine[manim]'
 provider = "synthetic"
 assets_dir = "assets"
 orientation = "portrait"
@@ -61,6 +65,23 @@ stopwords = [
   "clickbait scam",
   "this is financial advice",
 ]
+
+[media_qa]
+# ffmpeg silence/black/freeze + ebur128 — structural integrity, not taste/virality
+enabled = true
+hard = false
+min_silence_sec = 1.25
+min_black_sec = 0.7
+min_freeze_sec = 3.0
+max_silence_events = 2
+max_black_events = 1
+max_freeze_events = 2
+max_silence_total_sec = 3.0
+max_black_total_sec = 1.5
+max_freeze_total_sec = 6.0
+target_lufs = -14.0
+lufs_tolerance = 6.0
+max_true_peak_dbtp = -1.0
 
 [honesty]
 note = "Fixture/demo PASS is not a growth or monetization claim."

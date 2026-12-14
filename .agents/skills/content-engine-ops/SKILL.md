@@ -35,7 +35,7 @@ metadata:
 8. Queue: drop scripts in `inbox/` → `python -m content_engine inbox`
 9. Chapters paste: `chapters --script …` or `--srt …`
 10. Export for manual upload: `python -m content_engine export <mp4> --pack <pack>`
-11. Keys later: `youtube` / `tiktok --mode inbox` / `instagram` with `--dry-run` first
+11. Publish: `python -m content_engine publish status` then `tiktok <mp4> --pack … --mode inbox --dry-run` (live upload = omit `--dry-run`; YT/IG when secrets present)
 
 ## Refuse
 

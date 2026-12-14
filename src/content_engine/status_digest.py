@@ -40,6 +40,24 @@ def build_status(
     packs = sorted(latest_demo.glob("verified_pack_*.json"), key=lambda p: p.stat().st_mtime) if latest_demo.is_dir() else []
     latest_pack = str(packs[-1]) if packs else None
 
+    from content_engine.publish_evidence import read_last_publish
+    from content_engine.publish_preflight import publish_next
+    from content_engine.publish_status import publish_status
+
+    pubs = publish_status()
+    nxt = publish_next(probe=False)
+    last = read_last_publish()
+    last_summary = None
+    if last.get("publish_id") or last.get("ok_file"):
+        last_summary = {
+            "publish_id": last.get("publish_id"),
+            "mode": last.get("mode"),
+            "status": last.get("status"),
+            "dry_run": last.get("dry_run"),
+            "mp4": last.get("mp4"),
+            "ts": last.get("ts") or last.get("status_polled_at"),
+            "path": last.get("path"),
+        }
     return {
         "ok": True,
         "honesty": "Local evidence only — ALLOW ≠ growth; no invented metrics.",
@@ -52,5 +70,21 @@ def build_status(
         },
         "jobs": {"count": len(jobs), "tail": jobs},
         "latest_verified_pack": latest_pack,
-        "keys": "not required for offline ship; wire official APIs later",
+        "publish": {
+            "tiktok_ready": pubs["tiktok"]["ready"],
+            "youtube_ready": pubs["youtube"]["ready"],
+            "instagram_ready": pubs["instagram"]["ready"],
+            "youtube_missing": pubs["youtube"].get("missing") or [],
+            "instagram_missing": pubs["instagram"].get("missing") or [],
+            "any_ready": pubs["any_ready"],
+            "product_path": pubs.get("product_path"),
+            "next": {
+                "live_allowed_now": nxt.get("live_allowed_now"),
+                "hours_remaining": nxt.get("hours_remaining"),
+                "ready_at_utc": nxt.get("ready_at_utc"),
+                "next_cmd": nxt.get("next_cmd"),
+            },
+            "last": last_summary,
+            "note": pubs["honesty"],
+        },
     }

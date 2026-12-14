@@ -14,7 +14,9 @@ src/content_engine/
   cli.py          # doctor / demo / run / gate / export
   pipeline.py     # orchestration
   voice.py        # edge-tts + offline sine fallback
-  visuals.py      # synthetic + optional Pexels
+  visuals.py              # synthetic + Pexels/Pixabay + dispatch
+  visuals_pollinations.py # Classic free stills + FFmpeg Ken Burns
+  visuals_manim.py        # optional Manim diagrams (GATE REFUSE if missing)
   ass_builder.py  # caption track
   render.py       # concat + mux + ASS burn
   gate.py         # policy evaluation + verified pack
@@ -47,7 +49,9 @@ ASS burn may fall back to sidecar `.ass` when libass is unavailable; that is rec
 ## Extension points
 
 - TTS providers: `edge` | `elevenlabs` | `azure` | `offline` (`voice.py`)
-- Visuals: local `assets/` → Pexels/Pixabay → synthetic (`visuals.py`)
+- Visuals: local `assets/` → Pexels/Pixabay → Pollinations (Classic, no key) Ken Burns → synthetic  
+  (`visuals.py` + `visuals_pollinations.py`). Explicit `visual_type=manim` → optional Manim  
+  (`visuals_manim.py`, `pip install '.[manim]'`) or GATE REFUSE. `--offline*` refuses network visuals.
 - Captions: per-clip burn via drawtext/Pillow (`caption_burn.py`)
 - Topic scripts: `script_writer.py` (offline + optional LLM)
 - YouTube / Instagram: official APIs (`youtube_publish.py`, `instagram_publish.py`)

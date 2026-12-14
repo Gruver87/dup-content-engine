@@ -51,6 +51,16 @@ def tiktok_publish(
     if mode not in {"inbox", "direct"}:
         return {"ok": False, "error": "mode must be inbox|direct"}
 
+    # Soft caption from COPY/pack when caller left it empty (still inbox — caption finished in app)
+    cap = (caption or "").strip()
+    if not cap and pack_path is not None:
+        try:
+            from content_engine.publish_inbox import caption_for_pack
+
+            cap = caption_for_pack(pack_path, caption="")
+        except Exception:  # noqa: BLE001
+            cap = ""
+
     from content_engine.env_file import load_dotenv
     from content_engine.tiktok_auth import ensure_access_token, refresh_access_token
 
@@ -62,13 +72,15 @@ def tiktok_publish(
         "mode": mode,
         "mp4": str(mp4),
         "bytes": mp4.stat().st_size,
-        "caption": (caption or "")[:2200],
+        "caption": cap[:2200],
         "token_refreshed": bool(ensured.get("refreshed")),
         "note": (
             "Official Content Posting API only. "
-            "inbox=draft in creator app; direct requires video.publish + TikTok app audit. "
+            "DUP default mode=inbox → draft/входящие in creator app (not feed/лента). "
+            "direct → feed attempt needs video.publish + TikTok app audit. "
             "No Playwright/cookie bots."
         ),
+        "product_path": "inbox" if mode == "inbox" else "direct_feed_attempt",
     }
 
     if dry_run:
@@ -131,7 +143,7 @@ def tiktok_publish(
         init_url = f"{API}/v2/post/publish/video/init/"
         body = {
             "post_info": {
-                "title": (caption or pack.get("title") if pack else "DUP Short")[:150],
+                "title": (cap or (pack.get("title") if pack else None) or "DUP Short")[:150],
                 "privacy_level": os.environ.get("TIKTOK_PRIVACY_LEVEL", "SELF_ONLY"),
                 "disable_duet": False,
                 "disable_comment": False,
@@ -247,4 +259,25 @@ def tiktok_publish(
         with audit_path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(row) + "\n")
         result["audit"] = str(audit_path)
+    try:
+        from content_engine.publish_evidence import record_publish, sync_status_into_last
+
+        result["evidence"] = record_publish(result)
+        # One status poll right after live inbox (no feed claim)
+        if publish_id:
+            try:
+                from content_engine.tiktok_status import fetch_publish_status
+
+                st = fetch_publish_status(str(publish_id))
+                result["status_poll"] = {
+                    k: st.get(k)
+                    for k in ("ok", "status", "fail_reason", "http_status", "error_code")
+                    if st.get(k) is not None
+                }
+                if st.get("ok"):
+                    result["evidence_status"] = sync_status_into_last(st)
+            except Exception as poll_exc:  # noqa: BLE001
+                result["status_poll_error"] = type(poll_exc).__name__
+    except Exception as exc:  # noqa: BLE001
+        result["evidence_error"] = type(exc).__name__
     return result

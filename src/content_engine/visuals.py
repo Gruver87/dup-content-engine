@@ -317,10 +317,47 @@ def make_scene_clip(
     gender: str | None = None,
     use_character: bool = False,
     dialogue_text: str | None = None,
+    visual_type: str | None = None,
+    scene_index: int = 0,
+    allow_network: bool = True,
 ) -> tuple[Path, AssetLicense]:
-    """Resolve visuals with fallback chain; always returns a clip + license."""
+    """Resolve visuals with fallback chain; always returns a clip + license.
+
+    Explicit ``pollinations`` / ``manim`` failures raise ``VisualGateRefuse``
+    (no silent substitute). ``auto`` may fall back to synthetic after stock miss.
+    """
+    from content_engine.visuals_pollinations import VisualGateRefuse, make_pollinations_clip
+
     prov = (provider or "synthetic").lower()
+    vtype = (visual_type or "").strip().lower()
     assets_dir = assets_dir or Path(os.environ.get("DUP_ASSETS_DIR") or "")
+
+    if vtype == "manim":
+        from content_engine.visuals_manim import make_manim_clip
+
+        return make_manim_clip(
+            out_mp4,
+            title=visual_query or (dialogue_text or "Diagram")[:120],
+            subtitle=(dialogue_text or "dup-content-engine")[:160],
+            duration_sec=duration_sec,
+            width=width,
+            height=height,
+            fps=fps,
+            work_dir=out_mp4.parent / f"_manim_{out_mp4.stem}",
+        )
+
+    if vtype == "pollinations" or prov == "pollinations":
+        return make_pollinations_clip(
+            out_mp4,
+            visual_query=visual_query,
+            duration_sec=duration_sec,
+            width=width,
+            height=height,
+            fps=fps,
+            scene_index=scene_index,
+            scene_text=dialogue_text or visual_query,
+            allow_network=allow_network,
+        )
 
     qlow = (visual_query or "").lower()
     want_live = any(
@@ -393,7 +430,7 @@ def make_scene_clip(
             lip_animate=lip_animate,
         )
 
-    if prov in {"pexels", "auto", "stock"}:
+    if allow_network and prov in {"pexels", "auto", "stock"}:
         got = fetch_pexels_clip(
             out_mp4,
             query=visual_query,
@@ -404,7 +441,7 @@ def make_scene_clip(
         if got:
             return got
 
-    if prov in {"pixabay", "auto", "stock"}:
+    if allow_network and prov in {"pixabay", "auto", "stock"}:
         got = fetch_pixabay_clip(
             out_mp4,
             query=visual_query,
@@ -414,6 +451,23 @@ def make_scene_clip(
         )
         if got:
             return got
+
+    # auto: free Pollinations after stock miss, then synthetic on failure
+    if prov == "auto" and allow_network:
+        try:
+            return make_pollinations_clip(
+                out_mp4,
+                visual_query=visual_query,
+                duration_sec=duration_sec,
+                width=width,
+                height=height,
+                fps=fps,
+                scene_index=scene_index,
+                scene_text=dialogue_text or visual_query,
+                allow_network=True,
+            )
+        except VisualGateRefuse:
+            pass
 
     return make_synthetic_clip(
         out_mp4,

@@ -33,6 +33,7 @@ def _flatten_scene_dict(d: dict[str, Any], idx: int) -> list[dict[str, Any]]:
                 "character_style": line.get("character_style", d.get("character_style")),
                 "look": line.get("look", d.get("look")),
                 "avatar_id": line.get("avatar_id", d.get("avatar_id")),
+                "visual_type": line.get("visual_type", d.get("visual_type")),
             }
         )
     return out or [d]
@@ -50,6 +51,7 @@ class Scene:
     character_style: str | None = None
     look: str | None = None
     avatar_id: str | None = None
+    visual_type: str | None = None
 
     @staticmethod
     def from_dict(d: dict[str, Any], idx: int) -> Scene:
@@ -68,6 +70,9 @@ class Scene:
             ),
             look=(str(d["look"]).strip() if d.get("look") else None),
             avatar_id=(str(d["avatar_id"]).strip() if d.get("avatar_id") else None),
+            visual_type=(
+                str(d["visual_type"]).strip().lower() if d.get("visual_type") else None
+            ),
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -90,6 +95,8 @@ class Scene:
             row["look"] = self.look
         if self.avatar_id:
             row["avatar_id"] = self.avatar_id
+        if self.visual_type:
+            row["visual_type"] = self.visual_type
         return row
 
 
@@ -153,19 +160,40 @@ class SceneTiming:
     clip_path: str | None = None
 
 
+# Structural gate only — never a virality / brand-safety / quality taste claim.
+GATE_SCOPE = "structural_only"
+GATE_NOT_A_VERDICT_ON = (
+    "virality",
+    "audience_growth",
+    "quality_taste",
+    "brand_safety",
+    "legal_clearance",
+)
+
+
 @dataclass
 class GateResult:
     ok: bool
     allowed: bool
     checks: list[dict[str, Any]] = field(default_factory=list)
     detail: str = ""
+    scope: str = GATE_SCOPE
+    not_a_verdict_on: list[str] = field(
+        default_factory=lambda: list(GATE_NOT_A_VERDICT_ON)
+    )
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "ok": self.ok,
             "allowed": self.allowed,
             "detail": self.detail,
+            "scope": self.scope,
+            "not_a_verdict_on": list(self.not_a_verdict_on),
+            "verdict": "ALLOW" if self.allowed else "REFUSE",
             "checks": list(self.checks),
+            "note": (
+                "gate: structural checks only; not a virality/quality verdict"
+            ),
         }
 
 

@@ -90,17 +90,88 @@ def check_ready(
 
     hard_fail = [c for c in checks if c["name"] in {"mp4", "mp4_size", "pack", "gate_allow"} and not c["ok"]]
     ready = len(hard_fail) == 0
+
+    from content_engine.publish_preflight import publish_next, publish_preflight
+    from content_engine.publish_status import publish_status
+
+    pubs = publish_status()
+    pre = publish_preflight(live=True, probe=False)
+    nxt = publish_next(probe=False)  # soft countdown — no TikTok network hit
+    soft_pre = {
+        "ok": pre.get("ok"),
+        "refuse_live": pre.get("refuse_live"),
+        "checks": pre.get("checks"),
+        "limits": pre.get("limits"),
+        "stats": pre.get("stats"),
+    }
+    soft_next = {
+        "live_allowed_now": nxt.get("live_allowed_now"),
+        "hours_remaining": nxt.get("hours_remaining"),
+        "ready_at_utc": nxt.get("ready_at_utc"),
+        "next_cmd": nxt.get("next_cmd"),
+    }
+    # Soft check — does not flip ready=false
+    add(
+        "publish_preflight_soft",
+        bool(pre.get("ok")),
+        (
+            "live inbox allowed"
+            if pre.get("ok")
+            else str(pre.get("fix_hint") or "wait min_gap / cap")
+        ),
+    )
+    add(
+        "publish_next_soft",
+        bool(nxt.get("live_allowed_now")),
+        (
+            "live ok now"
+            if nxt.get("live_allowed_now")
+            else f"wait {nxt.get('hours_remaining')}h until {nxt.get('ready_at_utc')}"
+        ),
+    )
+
+    next_steps: list[str] = []
+    if not ready:
+        next_steps.append("Fix failed hard checks (mp4 / pack / ALLOW) before shipping.")
+    else:
+        next_steps.append("Local ship: python -m content_engine finish <mp4> --pack <pack>")
+        if pubs["tiktok"]["ready"] and mp4 and pack_path:
+            next_steps.append("TikTok: python -m content_engine publish inbox")
+            if nxt.get("live_allowed_now"):
+                next_steps.append(
+                    "TikTok live inbox: python -m content_engine publish inbox --live"
+                )
+            else:
+                next_steps.append(
+                    f"TikTok live wait {nxt.get('hours_remaining')}h — "
+                    "python -m content_engine publish next"
+                )
+        elif not pubs["tiktok"]["ready"]:
+            next_steps.append("TikTok keys missing — publish status / oauth helper")
+        if not pubs["youtube"]["ready"]:
+            next_steps.append(
+                "YouTube optional: client_secrets.json + token.json "
+                "(python -m content_engine publish status)"
+            )
+        if not pubs["instagram"]["ready"]:
+            next_steps.append(
+                "Instagram optional: IG_USER_ID + IG_ACCESS_TOKEN "
+                "(HTTPS video_url required for live)"
+            )
+
     return {
         "ok": ready,
         "ready": ready,
         "honesty": "ready = local ALLOW artifacts present — not a growth or publish claim.",
         "checks": checks,
-        "next": (
-            "Manual: export/bundle then upload in TikTok/YT app. "
-            "Or: tiktok --mode inbox when TIKTOK_ACCESS_TOKEN is set."
-            if ready
-            else "Fix failed hard checks (mp4 / pack / ALLOW) before shipping."
-        ),
+        "publish": {
+            "tiktok_ready": pubs["tiktok"]["ready"],
+            "youtube_ready": pubs["youtube"]["ready"],
+            "instagram_ready": pubs["instagram"]["ready"],
+            "preflight": soft_pre,
+            "next": soft_next,
+        },
+        "next": next_steps[0] if len(next_steps) == 1 else next_steps,
         "mp4": str(mp4) if mp4 else None,
         "pack": str(pack_path) if pack_path else None,
     }

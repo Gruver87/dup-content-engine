@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from content_engine.ffmpeg_util import media_duration_sec, run_ffmpeg
+from content_engine.ffmpeg_util import run_ffmpeg
 from content_engine.pipeline import PACKAGE_ROOT
 
 PREFS_PATH = PACKAGE_ROOT / "out" / "console" / "studio_prefs.json"
@@ -30,7 +30,15 @@ COLOR_GRADES = {
     "neutral": {"label": "Neutral", "vf": None},
     "warm": {"label": "Warm", "vf": "eq=saturation=1.08:contrast=1.05,colorbalance=rs=0.06:gs=0.02:bs=-0.04"},
     "cool": {"label": "Cool", "vf": "eq=saturation=1.05:contrast=1.04,colorbalance=rs=-0.04:bs=0.06"},
+    "teal": {
+        "label": "Teal",
+        "vf": "eq=saturation=1.05:contrast=1.08:brightness=-0.02,colorbalance=rs=-0.03:gs=0.02:bs=0.05",
+    },
     "contrast": {"label": "Contrast", "vf": "eq=contrast=1.18:saturation=1.06:brightness=0.02"},
+    "fade": {
+        "label": "Fade",
+        "vf": "eq=contrast=0.92:saturation=0.88:brightness=0.06,colorbalance=rs=0.02:gs=0.01:bs=0.0",
+    },
     "cinematic": {
         "label": "Cinematic",
         "vf": "eq=contrast=1.12:saturation=0.92:brightness=-0.02,vignette=PI/5",

@@ -27,30 +27,25 @@ Requires `client_secrets.json` (Google Cloud OAuth desktop client) and writes `t
 Successful upload appends `publish_allow` to `audit.jsonl` (counts toward daily cap).  
 Refuse upload if pack gate is not ALLOW. There is no Shorts-specific endpoint — vertical ≤3 min becomes a Short.
 
-## TikTok (official Content Posting API)
+## TikTok inbox product path (входящие, не лента)
 
 ```bash
-# One-shot OAuth → stores TikTok credentials in Windows Credential Manager (DUP-Presenter/TIKTOK_*),
-# shared with DUP Presenter. No TIKTOK_* values are written to .env any more:
+# OAuth → Credential Manager (DUP-Presenter/TIKTOK_*), shared with Presenter:
 python scripts/tiktok_oauth_helper.py
-# Portal redirect URI must be exactly: https://github.com
-# Scopes requested: user.info.basic,video.upload
-# Keep access token fresh (official refresh_token grant; rotated token is written back to the store):
-python -m content_engine tiktok-refresh
-# Requires TIKTOK_CLIENT_KEY / TIKTOK_CLIENT_SECRET / TIKTOK_REFRESH_TOKEN in Credential Manager (or env).
-# Only one copy of the refresh token must exist: TikTok rotates it on every refresh.
-# Publish also auto-refreshes once on access_token_invalid.
-
-# Validate pack + env (no API call):
-python -m content_engine tiktok out/demo/VIDEO.mp4 --pack out/demo/verified_pack_….json --dry-run
-# Draft into creator inbox (scope video.upload):
-python -m content_engine tiktok out/demo/VIDEO.mp4 --pack … --mode inbox
-# Direct post (scope video.publish) — TikTok may force private until app audit:
-python -m content_engine tiktok out/demo/VIDEO.mp4 --pack … --mode direct
+# Portal redirect URI: https://github.com
+# Scopes: user.info.basic,video.upload
+python -m content_engine publish probe          # scope / inbox_ready (no upload)
+python -m content_engine publish preflight      # daily_cap + min_gap + inbox_ready
+python -m content_engine publish next           # hours until --live allowed
+python -m content_engine publish inbox          # dry-run (does not clobber last_publish)
+python -m content_engine publish inbox --live   # only when preflight ok + you said «залей»
+python -m content_engine publish last           # local evidence
+python -m content_engine publish fetch          # poll TikTok by publish_id
 ```
 
-No Playwright. No cookie bots. Prefer `inbox` until your TikTok developer app is audited.
-Load `.env` into the shell before live publish if your process does not auto-load it.
+Classic aliases still work (`tiktok … --mode inbox`). Prefer inbox until the TikTok app is audited for feed.
+`min_gap_hours` / `max_posts_per_day` in `configs/policy.toml` block `--live` until ok.
+Dry-run writes `out/publish/last_dry_run.json` — never overwrites live `last_publish.json`.
 
 ## Instagram Reels (official Graph API)
 
@@ -63,11 +58,20 @@ python -m content_engine instagram out/demo/VIDEO.mp4 --pack … --video-url htt
 
 Meta requires a **public HTTPS `video_url`** (local paths refused). Successful publish appends `publish_allow`.
 
+## Local templates (not CapCut)
+
+```bash
+python -m content_engine templates              # fixtures/*.json inventory
+python -m content_engine templates --to-inbox demo_script
+```
+
+Honesty: local JSON scripts only — not CapCut cloud packs / stock beauty.
+
 ## Rate limits
 
 `configs/policy.toml`:
 
 - `max_posts_per_day`
-- `min_gap_hours` (enforced when you add a `publish_allow` audit writer)
+- `min_gap_hours` — enforced by `publish preflight` / `publish next` before `--live`
 
-Gate daily cap counts `publish_allow` events only — not every local demo.
+Gate daily cap counts `publish_allow` events only — not every local demo / dry-run.

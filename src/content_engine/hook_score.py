@@ -44,8 +44,10 @@ def score_script(script: Script) -> dict[str, Any]:
             "score": 0,
             "label": "empty",
             "heuristic": True,
+            "calibrated": False,
             "not_a_virality_claim": True,
             "reasons": ["no scenes"],
+            "note": "score: heuristic (uncalibrated)",
         }
 
     hook = script.scenes[0].text.strip()
@@ -108,8 +110,12 @@ def score_script(script: Script) -> dict[str, Any]:
         "score": score,
         "label": label,
         "heuristic": True,
+        "calibrated": False,
         "not_a_virality_claim": True,
         "hook_words": n,
         "reasons": reasons,
-        "note": "Ops ranking aid only — not a growth or monetization forecast",
+        "note": (
+            "score: heuristic (uncalibrated) — ops ranking aid only; "
+            "not a growth, virality, or publish decision"
+        ),
     }

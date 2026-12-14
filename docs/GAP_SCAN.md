@@ -1,70 +1,64 @@
-# Gap scan — what a channel-ready engine still needs
+# Gap scan — honest status table (2026-12-14)
 
-Interactive board: open the Cursor canvas `content-engine-gap-scan` beside chat.
+Interactive board: open the Cursor canvas `content-engine-gap-scan` beside chat when available.
 
-> Mean layer coverage ≈ **40%**. Fail-closed gate ≈ **85%** (moat).  
-> Demo `ALLOW` ≠ audience growth.
+> Demo `ALLOW` ≠ audience growth. Gate scope = **structural_only**.
 
 ## Verdict
 
-Do **not** clone CapCut. Keep the industrial shape (contracts, gate, packs, honest publish). Fill production gaps below; keep the refuse list.
+Do **not** clone CapCut. Keep industrial shape (contracts, gate, packs, honest publish). Fill gaps below; keep the refuse list.
 
 ## Platforms reviewed
 
-CapCut · Opus Clip · Descript · ElevenLabs · InVideo / EasyViral · HeyGen · Remotion · Shotstack · Veed / Runway / Pika · YouTube Data API · TikTok Content Posting API · Instagram Graph (Reels).
+CapCut · Opus Clip · Descript · ElevenLabs · InVideo · HeyGen · Remotion · Shotstack · Veed · YouTube Data API · TikTok Content Posting API · Instagram Graph · MoneyPrinterTurbo · ShortGPT.
 
-## Have now
+## Status table
 
-Script JSON, README teaser, edge-tts, synthetic/Pexels stub, FFmpeg bundle, ASS captions, policy gate + verified pack, export folder, CI offline ALLOW, honesty docs.
-
-**Characters (0.1.20+):** local style bank + Pillow plates + console 3D preview + lip-animate talking clips — see [CHARACTER_3D_SCAN.md](CHARACTER_3D_SCAN.md). Not HeyGen DiT offline.
-
-**Montage (0.1.29):** local ffmpeg **transitions pack** (xfade). Not CapCut Pro / Gen-video.
-
-## P0 — shipped in 0.1.2
-
-1. **Burned captions on Windows** — `caption_burn` drawtext/Pillow
-2. **Pluggable TTS** — edge / elevenlabs / azure / offline
-3. **B-roll + local assets** — `assets/` + Pexels/Pixabay + `licenses[]` in pack
-4. **Topic → script writer** — `write-script` offline + optional LLM
-5. **YouTube Data API** — `youtube` CLI + dry-run + `publish_allow`
-
-## P1 — shipped in 0.1.3
-
-Brand kit / endcard · music bed · batch A/B · hook heuristic · local preview · Instagram Reels (official / dry-run)
-
-## P2 — shipped in 0.1.4
-
-TikTok Content Posting API (inbox default / direct opt-in) · analytics ingest · long→short clipper · AI avatar adapter (optional)
-
-## P3 — shipped in 0.1.5 (offline / keys-later)
-
-SRT + thumbnail · local calendar · multi-aspect reframe · stronger gate/verify · optional MCP
-
-## P4 — shipped in 0.1.6
-
-`day`/`series` runner · A/B HTML report · jobs journal · scene fades · soft loudness check · ops skill
-
-## P5 — shipped in 0.1.7 (offline / keys-later)
-
-`copy` desk · `bundle` ship zip · `icon` 1024 brand tile
-
-## P6 — shipped in 0.1.8 (offline / keys-later)
-
-Caption style presets · loudnorm CLI · status digest · SHIP.html
-
-## P7 — shipped in 0.1.9 (offline / keys-later)
-
-RU offline scripts · YouTube `chapters` paste · local `inbox` queue
-
-## P8 — shipped in 0.1.10 (engine finish)
-
-RU voice auto · `ready`/`finish` · day/inbox ship kit on ALLOW · topics.ru
+| Item | Status | Evidence |
+|------|--------|----------|
+| Script JSON + fixtures | shipped | `fixtures/`, `models.Script` |
+| edge-tts / offline TTS | shipped | `voice.py`, demo `--offline-tts` |
+| Synthetic / Pexels / Pixabay / Pollinations / Manim | shipped / partial | `visuals*.py`; Manim optional extra |
+| FFmpeg mux + ASS/caption burn | shipped | `render.py`, `caption_burn.py` |
+| Policy gate + verified pack | shipped | `gate.py`, `verified_pack_*.json` |
+| Gate honesty (`scope` / not_a_verdict_on) | shipped | `models.GateResult`, CLI stderr lines |
+| `quickstart` first-run | shipped | `quickstart` CLI → `out/quickstart/` |
+| `plan` unified day/week/series/calendar | shipped | `plan` CLI; old cmds deprecated aliases |
+| Export / finish / bundle zip | shipped | `export`, `finish`, `bundle` |
+| YouTube / IG / TikTok official dry-run | shipped | `*_publish.py` + CLI |
+| Publish readiness (`publish status`) | shipped | booleans; TikTok via Credential Manager |
+| TikTok inbox (не лента) product path | shipped | `video.upload`; probe `inbox_ready`; default `--mode inbox` |
+| TikTok status poll + publish inbox | shipped | `tiktok-status` / `publish fetch` / `publish inbox [--live]` |
+| Publish evidence + ops console | shipped | `out/publish/last_publish.json`; `/api/publish/*` |
+| Publish preflight (cap/gap/scope) | shipped | `publish preflight`; blocks `--live` until ok |
+| Publish next countdown | shipped | `publish next` + ready soft + console card |
+| Local templates CLI | shipped | `templates` / fixtures — not CapCut |
+| Live evidence vs dry-run split | shipped | `last_publish.json` vs `last_dry_run.json` |
+| YT/IG status honesty | shipped | missing[] + optional flags; keys still optional |
+| Analytics ingest (real files only) | shipped | `analytics` CLI |
+| Hook score | shipped (uncalibrated) | `score` + `calibrated=false` |
+| Local ops console + HTTP API | shipped | `console` / `serve`, `/api/openapi.json` |
+| Optional rewrite-if-score-below | shipped | `run --rewrite-if-score-below N` |
+| Avatar adapter | experimental | `avatar` CLI (no vendor SLA) |
+| MCP (`dup-content-mcp`) | experimental | optional extra; prefer HTTP |
+| Media QA silence/black/freeze/contact | shipped (soft) | `media_qa.py` + freezedetect + contact sheet |
+| Edge word-boundary captions | shipped | `caption_words` + `caption_timing` (`tts_declared`/`audio_window_ok`) |
+| Local assets inventory | shipped | CLI `assets` + `.license.json` |
+| CapCut-class templates / stock beauty | partial | `templates` + `looks` (eq presets); stock zoo still refuse |
+| Full non-engineer WebUI polish | partial | console + publish next card; not CapCut |
+| Whisper labeled captions | shipped (opt-in) | `captions-asr` CLI |
+| verify-bundle SHA256SUMS | shipped | `verify-bundle` + ship `SHA256SUMS` |
+| LUFS / true-peak soft QA | shipped | ebur128 in `media_qa` |
+| BGM local inventory + CC0 bed | shipped | `bgm` / `bgm --ensure-cc0` |
+| Forced-align `audio_verified` | shipped (opt-in) | `captions-align` / `run --align-captions` + `[whisper]` |
+| Calibrated virality model | **refuse** | never |
+| AI-video / stock provider zoo | **refuse** | local assets + honesty |
 
 ## Refuse (keep)
 
-Cookie bots · donor scrape · virality-as-guarantee · ALLOW-as-growth · trading auto-post as “content”
+Cookie bots · donor scrape · virality-as-guarantee · ALLOW-as-growth · trading auto-post as “content” · silent auto-publish.
 
-## Keys later
+## Keys
 
-Wire YT / TikTok / IG / ElevenLabs / Pexels only when ready — engine stays demo-green offline.
+- TikTok: Credential Manager + inbox path shipped (`publish probe` / `publish inbox --live`).
+- YouTube / Instagram / ElevenLabs / Pexels: optional — engine stays demo-green offline without them.

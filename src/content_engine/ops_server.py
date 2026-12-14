@@ -77,6 +77,77 @@ class OpsHandler(BaseHTTPRequestHandler):
         if path == "/api/snapshot":
             self._json(200, ops_api.snapshot())
             return
+        if path in {"/api/openapi.json", "/api/openapi"}:
+            self._json(
+                200,
+                {
+                    "openapi": "3.0.0",
+                    "info": {
+                        "title": "DUP Content Engine Ops API",
+                        "version": "0.1",
+                        "description": (
+                            "Localhost-only control room. "
+                            "ALLOW/gate = structural checks only — not virality."
+                        ),
+                    },
+                    "paths": {
+                        "/api/snapshot": {"get": {"summary": "Ops snapshot"}},
+                        "/api/doctor": {"get": {"summary": "Toolchain"}},
+                        "/api/library": {"get": {"summary": "Verified packs / outs"}},
+                        "/api/inbox": {"get": {"summary": "Inbox scripts"}},
+                        "/api/demo": {"post": {"summary": "Queue demo render"}},
+                        "/api/run": {
+                            "post": {
+                                "summary": "Queue script run",
+                                "requestBody": {
+                                    "content": {
+                                        "application/json": {
+                                            "schema": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "script_path": {"type": "string"},
+                                                    "script": {"type": "object"},
+                                                    "offline_tts": {"type": "boolean"},
+                                                },
+                                            }
+                                        }
+                                    }
+                                },
+                            }
+                        },
+                        "/api/job/{id}": {"get": {"summary": "Job status"}},
+                        "/api/write-script": {"post": {"summary": "Topic → script"}},
+                        "/api/publish/probe": {
+                            "post": {"summary": "TikTok inbox_ready probe (no upload)"}
+                        },
+                        "/api/publish/preflight": {
+                            "post": {"summary": "daily_cap + min_gap + inbox_ready"}
+                        },
+                        "/api/publish/next": {
+                            "post": {"summary": "Hours until live inbox allowed"}
+                        },
+                        "/api/publish/inbox": {
+                            "post": {
+                                "summary": "Latest ALLOW → TikTok inbox (live=false dry-run)"
+                            }
+                        },
+                        "/api/publish/fetch": {
+                            "post": {"summary": "Poll publish_id / last evidence status"}
+                        },
+                        "/api/publish/last": {
+                            "get": {"summary": "Read out/publish/last_publish.json"},
+                            "post": {"summary": "Read out/publish/last_publish.json"},
+                        },
+                        "/api/templates": {
+                            "get": {"summary": "Local fixture templates (not CapCut)"},
+                            "post": {"summary": "List or copy template to inbox"},
+                        },
+                        "/api/ready": {"post": {"summary": "Ready checklist"}},
+                        "/api/export": {"post": {"summary": "Export ALLOW to out/export"}},
+                    },
+                },
+            )
+            return
         if path == "/api/doctor":
             self._json(200, ops_api.doctor_info())
             return
@@ -112,6 +183,12 @@ class OpsHandler(BaseHTTPRequestHandler):
             return
         if path == "/api/inbox":
             self._json(200, ops_api.list_inbox())
+            return
+        if path == "/api/publish/last":
+            self._json(200, ops_api.action_publish_last())
+            return
+        if path == "/api/templates":
+            self._json(200, ops_api.action_templates(None))
             return
         if path in {"/api/webhook/inbox", "/api/webhook"}:
             self._json(200, ops_api.webhook_inbox_help())
@@ -228,6 +305,27 @@ class OpsHandler(BaseHTTPRequestHandler):
                 return
             if path == "/api/export":
                 self._json(200, ops_api.action_export())
+                return
+            if path == "/api/publish/probe":
+                self._json(200, ops_api.action_publish_probe())
+                return
+            if path == "/api/publish/preflight":
+                self._json(200, ops_api.action_publish_preflight(body if body else None))
+                return
+            if path == "/api/publish/next":
+                self._json(200, ops_api.action_publish_next())
+                return
+            if path == "/api/templates":
+                self._json(200, ops_api.action_templates(body if body else None))
+                return
+            if path == "/api/publish/inbox":
+                self._json(200, ops_api.action_publish_inbox(body if body else None))
+                return
+            if path == "/api/publish/fetch":
+                self._json(200, ops_api.action_publish_fetch(body if body else None))
+                return
+            if path == "/api/publish/last":
+                self._json(200, ops_api.action_publish_last())
                 return
             if path == "/api/ideas":
                 self._json(

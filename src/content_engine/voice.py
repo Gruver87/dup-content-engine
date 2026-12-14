@@ -32,13 +32,36 @@ async def _synth_edge(
     rate: str,
     volume: str = "+0%",
     pitch: str = "+0Hz",
-) -> None:
+    collect_words: bool = False,
+) -> list[dict]:
+    """Synthesize via edge-tts. Optionally collect WordBoundary cues (100ns units)."""
     import edge_tts
 
     communicate = edge_tts.Communicate(
         text, voice=voice, rate=rate, volume=volume, pitch=pitch
     )
-    await communicate.save(str(out_mp3))
+    words: list[dict] = []
+    if not collect_words:
+        await communicate.save(str(out_mp3))
+        return words
+    out_mp3.parent.mkdir(parents=True, exist_ok=True)
+    with out_mp3.open("wb") as audio_f:
+        async for chunk in communicate.stream():
+            kind = chunk.get("type")
+            if kind == "audio":
+                audio_f.write(chunk["data"])
+            elif kind == "WordBoundary":
+                # offset/duration are in 100-nanosecond ticks
+                off = float(chunk.get("offset") or 0) / 10_000_000.0
+                dur = float(chunk.get("duration") or 0) / 10_000_000.0
+                words.append(
+                    {
+                        "text": str(chunk.get("text") or ""),
+                        "offset_sec": off,
+                        "duration_sec": dur,
+                    }
+                )
+    return words
 
 
 def _synth_elevenlabs(text: str, out_mp3: Path, *, voice_id: str) -> None:
@@ -188,16 +211,19 @@ def synthesize_scene(
     provider: str | None = None,
     language: str | None = None,
     prosody: Prosody | None = None,
-) -> tuple[float, str]:
-    """Write mp3; return (duration_sec, mode).
+    collect_word_boundaries: bool = False,
+) -> tuple[float, str, list[dict]]:
+    """Write mp3; return (duration_sec, mode, word_boundaries).
 
     Modes: edge | elevenlabs | azure | sapi | offline
+    Word boundaries only when Edge stream + collect_word_boundaries=True.
     Spoken narration uses the dialogue text that captions also show.
     """
     out_mp3.parent.mkdir(parents=True, exist_ok=True)
     prov = resolve_provider(provider)
     lang = (language or ("ru" if "ru-" in voice.lower() else "en")).lower()
     spoken = speakable_text(text)
+    words: list[dict] = []
 
     edge_rate = rate
     edge_vol = volume
@@ -219,7 +245,7 @@ def synthesize_scene(
             else:
                 if edge_rate in {"+0%", "0%", ""} and prosody is None:
                     edge_rate = "+8%"
-                asyncio.run(
+                words = asyncio.run(
                     _synth_edge(
                         spoken,
                         out_mp3,
@@ -227,14 +253,15 @@ def synthesize_scene(
                         rate=edge_rate,
                         volume=edge_vol,
                         pitch=edge_pitch,
+                        collect_words=collect_word_boundaries,
                     )
                 )
                 mode = "edge"
             dur = media_duration_sec(out_mp3)
             if dur > 0.2:
-                return dur, mode
+                return dur, mode, words
         except Exception:  # noqa: BLE001 — fall through
-            pass
+            words = []
 
     if prov != "offline":
         try:
@@ -245,11 +272,11 @@ def synthesize_scene(
             dur = _synth_windows_sapi(
                 spoken, out_mp3, language=lang, rate=sapi_rate, volume=sapi_vol
             )
-            return dur, "sapi"
+            return dur, "sapi", []
         except Exception:  # noqa: BLE001
             pass
 
-    return offline_tone(spoken, out_mp3), "offline"
+    return offline_tone(spoken, out_mp3), "offline", []
 
 
 def write_durations(path: Path, rows: list[dict]) -> None:

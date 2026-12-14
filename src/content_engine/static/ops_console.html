@@ -563,6 +563,18 @@ body {
         <h3 data-i18n="recentRenders">Недавние рендеры</h3>
         <div class="thumb-grid" id="recentThumbs"></div>
       </div>
+      <div class="card" style="margin-bottom:14px">
+        <h3 data-i18n="pubNextTitle">TikTok inbox · следующий live</h3>
+        <p class="sub" data-i18n="pubNextHint">Countdown min_gap — входящие, не лента.</p>
+        <div class="log" id="pubNextLog" style="max-height:140px">…</div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn ghost" id="btnPubNext" data-i18n="btnPubNext">Refresh next</button>
+          <button class="btn ghost" id="btnTplList" data-i18n="btnTplList">Local templates</button>
+        </div>
+        <div class="log" id="tplLog" style="margin-top:10px;max-height:120px"></div>
+        <p class="sub" style="margin-top:10px" data-i18n="platMissHint">YT/IG optional — missing keys listed below (presence only).</p>
+        <div class="log" id="platMissLog" style="margin-top:6px;max-height:100px"></div>
+      </div>
       <div class="grid metrics" id="metrics"></div>
       <div class="grid two" style="margin-top:14px">
         <div class="card">
@@ -645,7 +657,7 @@ body {
       <div class="wb" id="wb-look">
         <div class="card">
           <h3 data-i18n="templates">Templates</h3>
-          <p class="sub" data-i18n="tplHint">One pack = captions + grade + motion + music (CapCut-class).</p>
+          <p class="sub" data-i18n="tplHint">Local packs: captions + grade + motion + music — not CapCut cloud templates.</p>
           <div class="choice-grid" id="tplGrid" style="margin-top:12px"></div>
         </div>
         <div class="grid two" style="margin-top:14px">
@@ -865,6 +877,9 @@ body {
                 <option value="warm">warm</option>
                 <option value="cool">cool</option>
                 <option value="teal">teal</option>
+                <option value="contrast">contrast</option>
+                <option value="fade">fade</option>
+                <option value="cinematic">cinematic</option>
               </select>
             </label>
             <label class="field"><span data-i18n="clipSpeed">Speed</span>
@@ -1256,8 +1271,16 @@ body {
           <button class="btn primary" id="btnReady2" data-i18n="btnReady">Check</button>
           <button class="btn primary" id="btnFinish2" data-i18n="btnFinish">Finish</button>
           <button class="btn primary" id="btnExport2" data-i18n="btnExport">Export</button>
-          <button class="btn primary send" id="btnTiktokSend" data-i18n="btnTiktok">Send TikTok</button>
+          <button class="btn ghost" id="btnTiktokProbe" data-i18n="btnTiktokProbe">Probe TikTok</button>
+          <button class="btn ghost" id="btnTiktokPre" data-i18n="btnTiktokPre">Preflight</button>
+          <button class="btn ghost" id="btnTiktokDry" data-i18n="btnTiktokDry">Inbox dry-run</button>
+          <button class="btn primary send" id="btnTiktokSend" data-i18n="btnTiktok">Inbox live</button>
+          <button class="btn ghost" id="btnTiktokFetch" data-i18n="btnTiktokFetch">Status last</button>
         </div>
+      </div>
+      <div class="card" style="margin-bottom:14px">
+        <h3 data-i18n="lastPubTitle">Last publish evidence</h3>
+        <div class="log" id="lastPubLog" style="max-height:160px"></div>
       </div>
       <div class="grid two">
         <div class="card">
@@ -1380,7 +1403,14 @@ const I18N = {
     openOut: "Открыть out/", openAssets: "Открыть assets/",
     pubShipTitle: "Проверить · Finish · Экспорт · TikTok",
     pubShipHint: "Путь Opus/CapCut: ready → pack → папка или official API.",
-    btnTiktok: "В TikTok", pathsTitle: "Пути / папки",
+    btnTiktok: "Inbox live", btnTiktokProbe: "Probe TikTok", btnTiktokPre: "Preflight",
+    btnTiktokDry: "Inbox dry-run", btnTiktokFetch: "Status last",
+    lastPubTitle: "Последний publish (evidence)",
+    pubNextTitle: "TikTok inbox · следующий live",
+    pubNextHint: "Countdown min_gap — входящие, не лента.",
+    platMissHint: "YT/IG опционально — missing keys (только presence).",
+    btnPubNext: "Обновить next", btnTplList: "Локальные шаблоны",
+    pathsTitle: "Пути / папки",
     openRoot: "Корень пакета", openInbox: "Inbox", openMontage: "Montage",
     refreshDoctor: "Обновить doctor", copyDoctor: "Копировать doctor",
     netTitle: "Сеть", netHint: "Online = URL / edge-tts / stock. Offline = только локально.",
@@ -1460,7 +1490,7 @@ const I18N = {
     charCast: "Состав", charLine: "Реплика", charSpeak: "Speak превью", charStop: "Стоп", charDemo: "Рендер cast demo", castPlates: "Экспорт cast plates", castReel: "Cast reel",
     openSheet: "Открыть cast sheet", openChars: "Открыть characters/",
     activePack: "Активный studio pack", packHint: "Шаблон + образ + музыка на каждый рендер.",
-    templates: "Шаблоны", tplHint: "Один pack = титры + цвет + motion + музыка.",
+    templates: "Шаблоны", tplHint: "Локальные packs: титры + цвет + motion + музыка — не CapCut cloud.",
     colorGrade: "Цветокор", motion: "Motion", musicMood: "Настроение музыки",
     musicHint: "Процедурные bed’ы (или assets/music). Не лицензия стока.",
     sfxTitle: "SFX сцен", sfxHint: "Мягкий whoosh на стыках — как CapCut/Descript.",
@@ -1542,7 +1572,14 @@ const I18N = {
     openOut: "Open out/", openAssets: "Open assets/",
     pubShipTitle: "Ready · Finish · Export · TikTok",
     pubShipHint: "Opus/CapCut path: ready → pack → folder or official API.",
-    btnTiktok: "To TikTok", pathsTitle: "Paths / folders",
+    btnTiktok: "Inbox live", btnTiktokProbe: "Probe TikTok", btnTiktokPre: "Preflight",
+    btnTiktokDry: "Inbox dry-run", btnTiktokFetch: "Status last",
+    lastPubTitle: "Last publish evidence",
+    pubNextTitle: "TikTok inbox · next live",
+    pubNextHint: "min_gap countdown — inbox, not feed.",
+    platMissHint: "YT/IG optional — missing keys listed (presence only).",
+    btnPubNext: "Refresh next", btnTplList: "Local templates",
+    pathsTitle: "Paths / folders",
     openRoot: "Package root", openInbox: "Inbox", openMontage: "Montage",
     refreshDoctor: "Refresh doctor", copyDoctor: "Copy doctor",
     netTitle: "Network", netHint: "Online = URL / edge-tts / stock. Offline = local only.",
@@ -1622,7 +1659,7 @@ const I18N = {
     charCast: "Cast", charLine: "Line", charSpeak: "Speak preview", charStop: "Stop", charDemo: "Render cast demo", castPlates: "Export cast plates", castReel: "Cast reel",
     openSheet: "Open cast sheet", openChars: "Open characters/",
     activePack: "Active studio pack", packHint: "Template + look + music apply on every render.",
-    templates: "Templates", tplHint: "One pack = captions + grade + motion + music.",
+    templates: "Templates", tplHint: "Local packs: captions + grade + motion + music — not CapCut cloud.",
     colorGrade: "Color grade", motion: "Motion", musicMood: "Music mood",
     musicHint: "Procedural beds (or assets/music). Not a stock-license claim.",
     sfxTitle: "Scene SFX", sfxHint: "Soft whoosh on joins — CapCut/Descript feel.",
@@ -1752,6 +1789,17 @@ function updateChrome() {
   $("btnForward").disabled = histIdx >= hist.length - 1;
 }
 
+async function refreshLastPublish() {
+  const box = $("lastPubLog");
+  if (!box) return;
+  try {
+    const r = await api("/api/publish/last");
+    box.textContent = JSON.stringify(r, null, 2);
+  } catch (e) {
+    box.textContent = String(e);
+  }
+}
+
 function setTab(name, {push = true} = {}) {
   if (!TAB_ORDER.includes(name)) return;
   document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
@@ -1765,6 +1813,7 @@ function setTab(name, {push = true} = {}) {
   }
   applyTabLabels();
   updateChrome();
+  if (name === "publish") refreshLastPublish();
 }
 
 async function api(path, opts) {
@@ -1814,6 +1863,30 @@ function renderMetrics(s) {
     `<div class="check ${v?"ok":""}"><span class="dot"></span><span class="mono">${keyLabels[k]||k}: ${v?"present":"missing"}</span></div>`
   ).join("") || `<p class="sub">offline OK</p>`;
   $("doctorLog").textContent = JSON.stringify(s.doctor, null, 2);
+  const pn = $("pubNextLog");
+  if (pn) {
+    const n = s.publish_next || {};
+    pn.textContent = n.live_allowed_now
+      ? `LIVE OK now\n${n.next_cmd || ""}`
+      : `wait ${n.hours_remaining ?? "?"}h → ${n.ready_at_utc || "?"}\n${n.next_cmd || ""}`;
+  }
+  const tl = $("tplLog");
+  if (tl && s.templates) {
+    tl.textContent = `${s.templates.count || 0} local fixtures — not CapCut\n` +
+      (s.templates.items || []).slice(0, 6).map(i => i.id).join(", ");
+  }
+  const pm = $("platMissLog");
+  if (pm) {
+    const pub = (s.status && s.status.publish) || {};
+    const yt = pub.youtube_missing || [];
+    const ig = pub.instagram_missing || [];
+    const lines = [
+      `TikTok product path: ${pub.product_path || "tiktok_inbox"}`,
+      `YouTube ready=${!!pub.youtube_ready}` + (yt.length ? ` missing: ${yt.join(", ")}` : ""),
+      `Instagram ready=${!!pub.instagram_ready}` + (ig.length ? ` missing: ${ig.join(", ")}` : " (HTTPS video_url for live)"),
+    ];
+    pm.textContent = lines.join("\n");
+  }
   loadScheduleIntoUi();
 }
 
@@ -3324,14 +3397,61 @@ if (ls) {
 const r2=$("btnReady2"); if(r2) r2.onclick = () => $("btnReady").click();
 const f2=$("btnFinish2"); if(f2) f2.onclick = () => $("btnFinish").click();
 const e2=$("btnExport2"); if(e2) e2.onclick = () => $("btnExport").click();
-const tt=$("btnTiktokSend");
-if (tt) tt.onclick = async () => {
-  const r = await api("/api/montage/send", {
+const bpn=$("btnPubNext");
+if (bpn) bpn.onclick = async () => {
+  const r = await api("/api/publish/next", { method:"POST", headers:{"Content-Type":"application/json"}, body:"{}" });
+  const pn = $("pubNextLog");
+  if (pn) pn.textContent = JSON.stringify(r, null, 2);
+  toast(r.live_allowed_now ? "live ok" : `wait ${r.hours_remaining}h`);
+};
+const btl=$("btnTplList");
+if (btl) btl.onclick = async () => {
+  const r = await api("/api/templates", { method:"GET" });
+  const tl = $("tplLog");
+  if (tl) tl.textContent = JSON.stringify(r, null, 2);
+  toast(`${r.count || 0} templates`);
+};
+const tp=$("btnTiktokProbe");
+if (tp) tp.onclick = async () => {
+  const r = await api("/api/publish/probe", { method:"POST", headers:{"Content-Type":"application/json"}, body:"{}" });
+  log($("pubLog"), r);
+  toast(r.inbox_ready ? "inbox_ready" : (r.error_code || "probe"));
+};
+const tpre=$("btnTiktokPre");
+if (tpre) tpre.onclick = async () => {
+  const r = await api("/api/publish/preflight", {
     method:"POST", headers:{"Content-Type":"application/json"},
-    body: JSON.stringify({ mode: "tiktok" }),
+    body: JSON.stringify({ live: true }),
   });
   log($("pubLog"), r);
-  toast(r.message_ru || r.message_en || "tiktok");
+  toast(r.ok ? "preflight ok" : (r.fix_hint || "preflight refuse"));
+};
+const td=$("btnTiktokDry");
+if (td) td.onclick = async () => {
+  const r = await api("/api/publish/inbox", {
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({ live: false }),
+  });
+  log($("pubLog"), r);
+  toast(r.dry_run ? "dry-run ok" : (r.error || "inbox"));
+};
+const tt=$("btnTiktokSend");
+if (tt) tt.onclick = async () => {
+  if (!confirm("Залить последний ALLOW во входящие TikTok (не на ленту)?")) return;
+  const r = await api("/api/publish/inbox", {
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({ live: true }),
+  });
+  log($("pubLog"), r);
+  toast(r.publish_id || r.error || "tiktok");
+};
+const tf=$("btnTiktokFetch");
+if (tf) tf.onclick = async () => {
+  const r = await api("/api/publish/fetch", {
+    method:"POST", headers:{"Content-Type":"application/json"}, body:"{}",
+  });
+  log($("pubLog"), r);
+  toast(r.status || r.error || "fetch");
 };
 const dry=$("btnInboxDry");
 if (dry) dry.onclick = async () => {

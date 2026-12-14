@@ -45,11 +45,20 @@ def _safe_under(root: Path, path: Path) -> Path | None:
 
 
 def doctor_info() -> dict[str, Any]:
+    from content_engine.policy import load_policy
+    from content_engine.visuals_manim import manim_status
+    from content_engine.visuals_pollinations import probe_pollinations_reachable
+
+    pol = load_policy(DEFAULT_POLICY)
+    vis_prov = str((pol.get("visuals") or {}).get("provider") or "synthetic")
     return {
         "version": __version__,
         "ffmpeg": ffmpeg_bin(),
         "font": str(find_font()) if find_font() else None,
         "tts_provider": resolve_provider(),
+        "visuals_provider": vis_prov,
+        "pollinations": probe_pollinations_reachable(),
+        "manim": manim_status(),
         "fixture": str(DEFAULT_FIXTURE),
         "cartoon_fixture": str(PACKAGE_ROOT / "fixtures" / "cartoon_emotion_script.json"),
         "policy": str(DEFAULT_POLICY),
@@ -68,6 +77,11 @@ def doctor_info() -> dict[str, Any]:
 
 def _keys_presence() -> dict[str, bool]:
     """Boolean presence only — never return secret values."""
+    from content_engine.env_file import load_dotenv
+    from content_engine.publish_status import publish_status
+
+    load_dotenv()
+    pubs = publish_status()
     yt_secrets = Path(
         os.environ.get("YOUTUBE_CLIENT_SECRETS") or str(PACKAGE_ROOT / "client_secrets.json")
     )
@@ -77,9 +91,12 @@ def _keys_presence() -> dict[str, bool]:
             os.environ.get("TIKTOK_CLIENT_KEY") and os.environ.get("TIKTOK_CLIENT_SECRET")
         ),
         "tiktok_access": bool(os.environ.get("TIKTOK_ACCESS_TOKEN")),
+        "tiktok_ready": bool(pubs["tiktok"]["ready"]),
         "youtube_secrets": yt_secrets.is_file(),
         "youtube_token": yt_token.is_file(),
+        "youtube_ready": bool(pubs["youtube"]["ready"]),
         "instagram": bool(os.environ.get("IG_USER_ID") and os.environ.get("IG_ACCESS_TOKEN")),
+        "instagram_ready": bool(pubs["instagram"]["ready"]),
         "elevenlabs": bool(os.environ.get("ELEVENLABS_API_KEY")),
         "pexels": bool(os.environ.get("PEXELS_API_KEY")),
     }
@@ -258,8 +275,15 @@ def list_inbox() -> dict[str, Any]:
 
 def snapshot() -> dict[str, Any]:
     from content_engine.character_kit import list_character_artifacts
+    from content_engine.publish_preflight import publish_next
+    from content_engine.templates_local import list_templates
 
     st = build_status()
+    try:
+        # Soft: no TikTok network on every overview refresh
+        nxt = publish_next(probe=False)
+    except Exception as exc:  # noqa: BLE001
+        nxt = {"ok": False, "error": type(exc).__name__}
     return {
         "ok": True,
         "version": __version__,
@@ -269,6 +293,8 @@ def snapshot() -> dict[str, Any]:
         "characters": list_character_artifacts(limit=12),
         "inbox": list_inbox(),
         "jobs_tail": read_jobs(limit=12),
+        "publish_next": nxt,
+        "templates": list_templates(),
         "honesty": st.get("honesty"),
     }
 
@@ -696,6 +722,72 @@ def action_export() -> dict[str, Any]:
     dest = PACKAGE_ROOT / "out" / "export"
     copied = export_ready(Path(str(ready["mp4"])), Path(str(ready["pack"])), dest)
     return {"ok": True, "copied": [str(p) for p in copied], "dest": str(dest)}
+
+
+def action_publish_probe() -> dict[str, Any]:
+    from content_engine.tiktok_probe import probe_tiktok
+
+    return probe_tiktok()
+
+
+def action_publish_inbox(body: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Console: dry-run by default; live only when body.live=true (explicit)."""
+    from content_engine.publish_inbox import publish_latest_inbox
+
+    body = body or {}
+    live = bool(body.get("live"))
+    return publish_latest_inbox(
+        dry_run=not live,
+        caption=str(body.get("caption") or ""),
+        skip_preflight=bool(body.get("skip_preflight")),
+    )
+
+
+def action_publish_preflight(body: dict[str, Any] | None = None) -> dict[str, Any]:
+    from content_engine.publish_preflight import publish_preflight
+
+    body = body or {}
+    return publish_preflight(live=bool(body.get("live", True)), probe=True)
+
+
+def action_publish_next() -> dict[str, Any]:
+    from content_engine.publish_preflight import publish_next
+
+    return publish_next()
+
+
+def action_templates(body: dict[str, Any] | None = None) -> dict[str, Any]:
+    from content_engine.templates_local import copy_template_to_inbox, list_templates
+
+    body = body or {}
+    tid = str(body.get("to_inbox") or body.get("id") or "").strip()
+    if tid:
+        return copy_template_to_inbox(tid)
+    return list_templates()
+
+
+def action_publish_fetch(body: dict[str, Any] | None = None) -> dict[str, Any]:
+    from content_engine.publish_evidence import read_last_publish, sync_status_into_last
+    from content_engine.tiktok_status import fetch_publish_status
+
+    body = body or {}
+    pid = str(body.get("publish_id") or "").strip()
+    if not pid:
+        last = read_last_publish()
+        pid = str(last.get("publish_id") or "")
+    if not pid:
+        return {"ok": False, "error": "publish_id missing and no last_publish.json"}
+    status = fetch_publish_status(pid)
+    if status.get("ok"):
+        sync = sync_status_into_last(status)
+        status["evidence"] = sync
+    return status
+
+
+def action_publish_last() -> dict[str, Any]:
+    from content_engine.publish_evidence import read_last_publish
+
+    return read_last_publish()
 
 
 def resolve_media(rel: str) -> Path | None:

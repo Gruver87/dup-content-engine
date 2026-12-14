@@ -1785,6 +1785,28 @@ GRADE_PRESETS: dict[str, dict[str, Any]] = {
         "saturation": 1.05,
         "cb": "rs=-0.03:gs=0.02:bs=0.05",
     },
+    "contrast": {
+        "label": "Contrast",
+        "brightness": -0.02,
+        "contrast": 1.18,
+        "saturation": 1.02,
+        "cb": None,
+    },
+    "fade": {
+        "label": "Fade",
+        "brightness": 0.06,
+        "contrast": 0.92,
+        "saturation": 0.88,
+        "cb": "rs=0.02:gs=0.01:bs=0.0",
+    },
+    "cinematic": {
+        "label": "Cinematic",
+        "brightness": -0.02,
+        "contrast": 1.12,
+        "saturation": 0.92,
+        "cb": None,
+        "extra_vf": "vignette=PI/5",
+    },
 }
 
 
@@ -1804,7 +1826,7 @@ def apply_grade_preset(
     preset: str = "warm",
     fps: int = 30,
 ) -> dict[str, Any]:
-    """Apply named warm/cool/teal look."""
+    """Apply named warm/cool/teal/contrast/fade/cinematic look."""
     key = (preset or "none").strip().lower()
     if key not in GRADE_PRESETS:
         key = "none"
@@ -1812,7 +1834,7 @@ def apply_grade_preset(
     if key == "none":
         shutil.copy2(src, out)
         return {"ok": True, "path": str(out), "rel": _rel(out), "preset": key, "skipped": True}
-    # base eq then optional colorbalance
+    # base eq then optional colorbalance / extra_vf (vignette)
     tmp = out.with_suffix(".eq.mp4")
     g = apply_clip_grade(
         src,
@@ -1825,7 +1847,13 @@ def apply_grade_preset(
     if not g.get("ok"):
         return g
     cb = meta.get("cb")
-    if not cb:
+    extra = meta.get("extra_vf")
+    vf_parts: list[str] = []
+    if cb:
+        vf_parts.append(f"colorbalance={cb}")
+    if extra:
+        vf_parts.append(str(extra))
+    if not vf_parts:
         shutil.move(str(tmp), str(out))
         return {**g, "preset": key, "path": str(out), "rel": _rel(out)}
     has_audio = any(
@@ -1835,7 +1863,7 @@ def apply_grade_preset(
         "-i",
         str(tmp),
         "-vf",
-        f"colorbalance={cb}",
+        ",".join(vf_parts),
         "-r",
         str(fps),
         "-c:v",
@@ -1857,7 +1885,7 @@ def apply_grade_preset(
         "path": str(out),
         "rel": _rel(out),
         "preset": key,
-        "honesty": "Grade preset = eq+colorbalance. Not CapCut LUT pack.",
+        "honesty": "Grade preset = eq+colorbalance[+vignette]. Not CapCut LUT pack.",
     }
 
 
@@ -3477,7 +3505,21 @@ def apply_clip_watermark(
         "tl": "x=24:y=24",
     }.get(corner, "x=w-tw-24:y=h-th-24")
     safe = label.replace("\\", "\\\\").replace(":", "\\:").replace("'", "")
-    vf = f"drawtext=text='{safe}':fontsize=28:fontcolor=white@0.7:borderw=1:{pos}"
+    from content_engine.caption_burn import find_font
+
+    font = find_font()
+    if font is None:
+        return {
+            "ok": False,
+            "error": "no font for watermark drawtext — install Arial/DejaVu",
+            "path": str(out),
+        }
+    # Escape Windows path for ffmpeg filter (C\:\\Windows\\Fonts\\arial.ttf)
+    font_esc = str(font).replace("\\", "/").replace(":", "\\:")
+    vf = (
+        f"drawtext=fontfile='{font_esc}':text='{safe}':fontsize=28:"
+        f"fontcolor=white@0.7:borderw=1:{pos}"
+    )
     ok = _vf_encode(src, out, vf, fps=fps)
     return {
         "ok": ok,

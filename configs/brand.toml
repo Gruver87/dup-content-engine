@@ -35,6 +35,8 @@ motion = "subtle"             # none|subtle|punch
 sfx = true                    # soft whoosh on scene joins
 
 [captions]
+# Opt-in Edge↔Whisper forced-align → audio_verified (needs pip install '.[whisper]')
+align_captions = false
 # Presets: clean (только буквы) | boxed (тёмный фон) | bold | lower
 style = "boxed"
 # Куда ставить текст:

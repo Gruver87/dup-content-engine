@@ -155,6 +155,71 @@ def evaluate_gate(
                 _check("audio_loudness", True, "unprobed", hard=False)
             )
 
+    # Media QA: silence / black probes (Presenter-class denser than Turbo «mp4 exists»)
+    mqa_cfg = policy.get("media_qa") or {}
+    if exists and bool(mqa_cfg.get("enabled", True)):
+        try:
+            from content_engine.media_qa import run_media_qa
+
+            mqa = run_media_qa(
+                mp4,
+                silence_noise_db=float(
+                    mqa_cfg.get("silence_noise_db") or media.get("max_silence_db") or -40
+                ),
+                min_silence_sec=float(mqa_cfg.get("min_silence_sec") or 1.25),
+                min_black_sec=float(mqa_cfg.get("min_black_sec") or 0.7),
+                min_freeze_sec=float(mqa_cfg.get("min_freeze_sec") or 3.0),
+                max_silence_events=int(mqa_cfg.get("max_silence_events") or 2),
+                max_black_events=int(mqa_cfg.get("max_black_events") or 1),
+                max_freeze_events=int(mqa_cfg.get("max_freeze_events") or 2),
+                max_silence_total_sec=float(mqa_cfg.get("max_silence_total_sec") or 3.0),
+                max_black_total_sec=float(mqa_cfg.get("max_black_total_sec") or 1.5),
+                max_freeze_total_sec=float(mqa_cfg.get("max_freeze_total_sec") or 6.0),
+            )
+            hard_mqa = bool(mqa_cfg.get("hard", False))
+            checks.append(
+                _check(
+                    "media_qa_silence",
+                    bool(mqa.get("silence_ok")),
+                    (
+                        f"events={mqa.get('silence_events')} "
+                        f"total={mqa.get('silence_total_sec')}s"
+                    ),
+                    hard=hard_mqa,
+                )
+            )
+            checks.append(
+                _check(
+                    "media_qa_black",
+                    bool(mqa.get("black_ok")),
+                    (
+                        f"events={mqa.get('black_events')} "
+                        f"total={mqa.get('black_total_sec')}s"
+                    ),
+                    hard=hard_mqa,
+                )
+            )
+            checks.append(
+                _check(
+                    "media_qa_freeze",
+                    bool(mqa.get("freeze_ok_soft", True)),
+                    (
+                        f"events={mqa.get('freeze_events')} "
+                        f"total={mqa.get('freeze_total_sec')}s"
+                    ),
+                    hard=False,  # freeze always soft unless policy hardens later
+                )
+            )
+        except Exception as exc:  # noqa: BLE001
+            checks.append(
+                _check(
+                    "media_qa",
+                    True,
+                    f"unprobed:{type(exc).__name__}",
+                    hard=False,
+                )
+            )
+
     hard_fail = [c for c in checks if c["hard"] and not c["ok"]]
     allowed = len(hard_fail) == 0
     return GateResult(
@@ -192,7 +257,10 @@ def write_verified_pack(
         "duration_sec": media_duration_sec(mp4) if mp4.is_file() else 0,
         "gate": gate.to_dict(),
         "licenses": lic_rows,
-        "note": "ALLOW pack is not a growth/monetization claim",
+        "note": (
+            "ALLOW pack = structural gate passed only — "
+            "not growth, virality, taste, or monetization"
+        ),
     }
     if extra:
         pack.update(extra)

@@ -2178,7 +2178,7 @@ def preview_talking_clip(
             voice_override=None,
             default_voice=default_voice,
         )
-        dur, tts_mode = synthesize_scene(
+        dur, tts_mode, _words = synthesize_scene(
             line,
             audio,
             voice=scene_voice,
@@ -2382,7 +2382,7 @@ def build_cast_reel(
             voice_override=None,
             default_voice=default_voice,
         )
-        dur, mode = synthesize_scene(
+        dur, mode, _words = synthesize_scene(
             line,
             audio,
             voice=scene_voice,

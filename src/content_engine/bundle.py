@@ -71,11 +71,16 @@ def build_bundle(
     readme.write_text(
         "\n".join(
             [
-                "DUP Content Engine — manual ship kit (no API keys).",
-                "1. Upload the .mp4 in TikTok / YouTube / Instagram app or site.",
-                "2. Paste caption from COPY_*.txt if present.",
-                "3. Keep verified_pack_*.json as evidence (ALLOW ≠ growth).",
-                "Refuse: cookie bots / Playwright session upload.",
+                "DUP Content Engine — ship kit.",
+                "1. Prefer TikTok inbox (входящие, not feed):",
+                "   python -m content_engine publish preflight",
+                "   python -m content_engine publish inbox          # dry-run",
+                "   python -m content_engine publish inbox --live   # after preflight ok",
+                "2. Or upload the .mp4 manually in TikTok / YouTube / Instagram app.",
+                "3. Paste caption from COPY_*.txt if present.",
+                "4. Keep verified_pack_*.json as evidence (ALLOW ≠ growth).",
+                "5. Offline check: python -m content_engine verify-bundle <this folder>",
+                "Refuse: cookie bots / Playwright session upload / silent auto-post.",
                 "",
             ]
         ),
@@ -120,6 +125,11 @@ def build_bundle(
         encoding="utf-8",
     )
     files["ship_html"] = ship_html.name
+
+    from content_engine.verify_bundle import write_sha256sums
+
+    sums = write_sha256sums(folder)
+    files["sha256sums"] = sums.name
 
     zip_path: Path | None = None
     if zip_it:
