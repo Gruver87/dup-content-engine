@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.74 — 2026-12-14
+
+- Ops console languages: RU/EN/ES/PT/DE (same five as ProofPack / BlackBox)
+
 ## 0.1.73 — 2026-12-14
 
 - Docs: live ops console screenshots RU/EN (`docs/console/`) + `docs/CONSOLE.md`
