@@ -12,9 +12,9 @@ Industrial shape, beginner entry: one install, one `demo`, one evidence folder. 
 
 **Beginner?** → [`docs/START_HERE.md`](docs/START_HERE.md) · Console → [`docs/CONSOLE.md`](docs/CONSOLE.md)
 
-| Русский | English |
+| Russian | English |
 |---------|---------|
-| ![пульт RU](docs/console/console-ru.png) | ![console EN](docs/console/console-en.png) |
+| ![console RU](docs/console/console-ru.png) | ![console EN](docs/console/console-en.png) |
 
 > Demo `ALLOW` ≠ audience growth. A green gate means the file passed policy checks — not that it will go viral.
 
@@ -123,7 +123,7 @@ Artifacts land under `out/demo/`:
 | `dup-content finish video.mp4 --pack …` | Copy + ship zip (no auto-post) |
 | `dup-content publish probe` | TikTok inbox_ready (no upload) |
 | `dup-content publish next` | Hours until live inbox allowed |
-| `dup-content publish inbox` | Dry-run TikTok входящие (`--live` only when explicit) |
+| `dup-content publish inbox` | Dry-run TikTok inbox (`--live` only when explicit) |
 | `dup-content day topics.ru.example.txt --language ru` | RU day short + finish kit |
 | `dup-content tiktok-refresh` | Refresh access token via refresh_token |
 | `dup-content ideas --language ru` | Topic ideas (not a virality claim) |
